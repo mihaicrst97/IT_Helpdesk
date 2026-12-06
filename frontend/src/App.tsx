@@ -1,5 +1,5 @@
-import { Spinner } from 'react-bootstrap';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { LoadingSpinner } from './components/LoadingSpinner';
 import { MainLayout } from './components/MainLayout';
 import { AdminRoute, GuestOnlyRoute, ProtectedRoute } from './components/RouteGuards';
 import { useAuth } from './context/useAuth';
@@ -14,13 +14,7 @@ import { TicketDetailPage } from './pages/TicketDetailPage';
 function HomeRedirect() {
   const { user, isLoading } = useAuth();
   if (isLoading) {
-    return (
-      <div className="d-flex justify-content-center align-items-center min-vh-100">
-        <Spinner animation="border" role="status" variant="dark">
-          <span className="visually-hidden">Loading...</span>
-        </Spinner>
-      </div>
-    );
+    return <LoadingSpinner fullScreen />;
   }
   if (!user) {
     return <Navigate to="/login" replace />;

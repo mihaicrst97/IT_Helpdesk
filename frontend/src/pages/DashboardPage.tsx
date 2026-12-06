@@ -1,21 +1,22 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import {
-  Alert,
-  Button,
-  Card,
-  Col,
-  Form,
-  Pagination,
-  Row,
-  Spinner,
-  Table,
-} from 'react-bootstrap';
+import { Alert, Button, Card, Col, Form, InputGroup, Row, Table } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { extractApiError } from '../api/client';
 import { fetchCategoriesApi, fetchUserTicketsApi } from '../api/endpoints';
+import { CommentIcon, FilterIcon, PlusIcon, SearchIcon } from '../components/Icons';
+import { LoadingSpinner } from '../components/LoadingSpinner';
+import { PageHeader } from '../components/PageHeader';
 import { CategoryBadge, PriorityBadge, StatusBadge } from '../components/StatusBadges';
+import { TablePagination } from '../components/TablePagination';
 import { TicketPriority, TicketStatus } from '../types/api';
+
+const STATUS_TABS: Array<{ value: TicketStatus | ''; label: string }> = [
+  { value: '', label: 'All' },
+  { value: 'OPEN', label: 'Open' },
+  { value: 'IN_PROGRESS', label: 'In Progress' },
+  { value: 'RESOLVED', label: 'Resolved' },
+];
 
 export function DashboardPage() {
   const [search, setSearch] = useState('');
@@ -23,6 +24,7 @@ export function DashboardPage() {
   const [priority, setPriority] = useState<TicketPriority | ''>('');
   const [categoryId, setCategoryId] = useState('');
   const [page, setPage] = useState(1);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const categoriesQuery = useQuery({
     queryKey: ['categories'],
@@ -50,184 +52,271 @@ export function DashboardPage() {
     setPage(1);
   }
 
+  const activeFilterCount = [status, priority, categoryId].filter(Boolean).length;
+  const hasFilters = Boolean(search || activeFilterCount > 0);
   const tickets = ticketsQuery.data?.tickets ?? [];
   const pagination = ticketsQuery.data?.pagination;
 
   return (
-    <div>
-      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-        <div>
-          <h1 className="h3 mb-1">My Tickets</h1>
-          <p className="text-muted mb-0">Track the status of your submitted support requests.</p>
-        </div>
-        <Link to="/tickets/new" className="btn btn-dark">
-          New Ticket
-        </Link>
-      </div>
+    <>
+      <PageHeader
+        eyebrow="Workspace"
+        title="My Tickets"
+        subtitle="Track the status of your submitted support requests."
+        actions={
+          <Link
+            to="/tickets/new"
+            className="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2"
+          >
+            <PlusIcon size={16} />
+            <span>New Ticket</span>
+          </Link>
+        }
+      />
 
-      <Card className="shadow-sm border mb-4">
-        <Card.Body>
-          <Row className="g-3 align-items-end">
-            <Col md={4}>
-              <Form.Group controlId="dashboard-search">
-                <Form.Label className="small text-muted">Search</Form.Label>
-                <Form.Control
-                  type="text"
-                  placeholder="Title or description..."
-                  value={search}
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    setPage(1);
-                  }}
-                />
-              </Form.Group>
+      <Card>
+        <Card.Header className="py-3">
+          <div className="status-tabs mb-3" role="tablist" aria-label="Filter by status">
+            {STATUS_TABS.map((tab) => (
+              <button
+                key={tab.label}
+                type="button"
+                role="tab"
+                aria-selected={status === tab.value}
+                className={`status-tab${status === tab.value ? ' active' : ''}`}
+                onClick={() => {
+                  setStatus(tab.value);
+                  setPage(1);
+                }}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <Row className="g-2 align-items-end">
+            <Col xs={12} md={4}>
+              <div className="d-flex gap-2">
+                <div className="flex-grow-1">
+                  <Form.Group controlId="dashboard-search">
+                    <Form.Label className="small text-body-secondary mb-1">Search</Form.Label>
+                    <InputGroup>
+                      <InputGroup.Text>
+                        <SearchIcon size={15} />
+                      </InputGroup.Text>
+                      <Form.Control
+                        type="text"
+                        placeholder="Title or description"
+                        value={search}
+                        onChange={(e) => {
+                          setSearch(e.target.value);
+                          setPage(1);
+                        }}
+                      />
+                    </InputGroup>
+                  </Form.Group>
+                </div>
+                <div className="d-md-none align-self-end">
+                  <Button
+                    type="button"
+                    variant={
+                      filtersOpen || activeFilterCount > 0 ? 'outline-primary' : 'outline-secondary'
+                    }
+                    className="d-inline-flex align-items-center gap-1"
+                    style={{ minHeight: '44px' }}
+                    aria-expanded={filtersOpen}
+                    onClick={() => setFiltersOpen((prev) => !prev)}
+                  >
+                    <FilterIcon size={15} />
+                    <span>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
+                  </Button>
+                </div>
+              </div>
             </Col>
-            <Col md={2}>
-              <Form.Group controlId="dashboard-status">
-                <Form.Label className="small text-muted">Status</Form.Label>
-                <Form.Select
-                  value={status}
-                  onChange={(e) => {
-                    setStatus(e.target.value as TicketStatus | '');
-                    setPage(1);
-                  }}
-                >
-                  <option value="">All</option>
-                  <option value="OPEN">Open</option>
-                  <option value="IN_PROGRESS">In Progress</option>
-                  <option value="RESOLVED">Resolved</option>
-                </Form.Select>
-              </Form.Group>
-            </Col>
-            <Col md={2}>
-              <Form.Group controlId="dashboard-priority">
-                <Form.Label className="small text-muted">Priority</Form.Label>
-                <Form.Select
-                  value={priority}
-                  onChange={(e) => {
-                    setPriority(e.target.value as TicketPriority | '');
-                    setPage(1);
-                  }}
-                >
-                  <option value="">All</option>
-                  <option value="LOW">LOW</option>
-                  <option value="MEDIUM">MEDIUM</option>
-                  <option value="CRITICAL">CRITICAL</option>
-                </Form.Select>
-              </Form.Group>
-            </Col>
-            <Col md={2}>
-              <Form.Group controlId="dashboard-category">
-                <Form.Label className="small text-muted">Category</Form.Label>
-                <Form.Select
-                  value={categoryId}
-                  onChange={(e) => {
-                    setCategoryId(e.target.value);
-                    setPage(1);
-                  }}
-                >
-                  <option value="">All</option>
-                  {(categoriesQuery.data ?? []).map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </option>
-                  ))}
-                </Form.Select>
-              </Form.Group>
-            </Col>
-            <Col md={2}>
-              <Button variant="outline-secondary" className="w-100" onClick={handleReset}>
-                Reset
-              </Button>
+
+            <Col xs={12} md={8}>
+              <div className={filtersOpen ? 'mt-1 mt-md-0' : 'd-none d-md-block'}>
+                <Row className="g-2 align-items-end">
+                  <Col xs={12} sm={4} md={3}>
+                    <Form.Group controlId="dashboard-status">
+                      <Form.Label className="small text-body-secondary mb-1">Status</Form.Label>
+                      <Form.Select
+                        value={status}
+                        onChange={(e) => {
+                          setStatus(e.target.value as TicketStatus | '');
+                          setPage(1);
+                        }}
+                      >
+                        <option value="">All</option>
+                        <option value="OPEN">Open</option>
+                        <option value="IN_PROGRESS">In Progress</option>
+                        <option value="RESOLVED">Resolved</option>
+                      </Form.Select>
+                    </Form.Group>
+                  </Col>
+                  <Col xs={12} sm={4} md={3}>
+                    <Form.Group controlId="dashboard-priority">
+                      <Form.Label className="small text-body-secondary mb-1">Priority</Form.Label>
+                      <Form.Select
+                        value={priority}
+                        onChange={(e) => {
+                          setPriority(e.target.value as TicketPriority | '');
+                          setPage(1);
+                        }}
+                      >
+                        <option value="">All</option>
+                        <option value="LOW">LOW</option>
+                        <option value="MEDIUM">MEDIUM</option>
+                        <option value="CRITICAL">CRITICAL</option>
+                      </Form.Select>
+                    </Form.Group>
+                  </Col>
+                  <Col xs={12} sm={4} md={3}>
+                    <Form.Group controlId="dashboard-category">
+                      <Form.Label className="small text-body-secondary mb-1">Category</Form.Label>
+                      <Form.Select
+                        value={categoryId}
+                        onChange={(e) => {
+                          setCategoryId(e.target.value);
+                          setPage(1);
+                        }}
+                      >
+                        <option value="">All</option>
+                        {(categoriesQuery.data ?? []).map((cat) => (
+                          <option key={cat.id} value={cat.id}>
+                            {cat.name}
+                          </option>
+                        ))}
+                      </Form.Select>
+                    </Form.Group>
+                  </Col>
+                  <Col xs={12} md={3}>
+                    <Button
+                      variant="outline-secondary"
+                      className="w-100"
+                      onClick={handleReset}
+                      disabled={!hasFilters}
+                    >
+                      Reset
+                    </Button>
+                  </Col>
+                </Row>
+              </div>
             </Col>
           </Row>
-        </Card.Body>
-      </Card>
+        </Card.Header>
 
-      <Card className="shadow-sm border">
         <Card.Body className="p-0">
           {ticketsQuery.isLoading ? (
-            <div className="text-center py-5">
-              <Spinner animation="border" role="status" variant="dark">
-                <span className="visually-hidden">Loading tickets...</span>
-              </Spinner>
-            </div>
+            <LoadingSpinner label="Loading tickets..." />
           ) : ticketsQuery.isError ? (
             <Alert variant="danger" className="m-3">
               {extractApiError(ticketsQuery.error, 'Failed to load tickets.')}
             </Alert>
           ) : tickets.length === 0 ? (
-            <div className="text-center text-muted py-5">No tickets found.</div>
+            <div className="text-center py-5 px-3">
+              <div className="text-body-secondary mb-1">No tickets found.</div>
+              {!hasFilters && (
+                <Link to="/tickets/new" className="small">
+                  Submit your first ticket
+                </Link>
+              )}
+            </div>
           ) : (
-            <Table responsive hover className="mb-0 align-middle" data-testid="tickets-table">
-              <thead className="table-light">
-                <tr>
-                  <th>Title</th>
-                  <th>Category</th>
-                  <th>Priority</th>
-                  <th>Status</th>
-                  <th>Comments</th>
-                  <th>Created</th>
-                </tr>
-              </thead>
-              <tbody>
+            <>
+              <div className="d-none d-md-block">
+                <Table responsive hover className="mb-0 align-middle" data-testid="tickets-table">
+                  <thead>
+                    <tr>
+                      <th className="ps-3">Ticket</th>
+                      <th>Category</th>
+                      <th>Priority</th>
+                      <th>Status</th>
+                      <th>Comments</th>
+                      <th className="pe-3">Created</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {tickets.map((ticket) => (
+                      <tr key={ticket.id}>
+                        <td className="ps-3">
+                          <Link
+                            to={`/tickets/${ticket.id}`}
+                            className="text-decoration-none fw-medium d-inline-block mb-1"
+                          >
+                            {ticket.title}
+                          </Link>
+                          <div className="d-flex align-items-center gap-2">
+                            <span className="ticket-id-tag">#{ticket.id.slice(0, 8)}</span>
+                            <span className="ticket-excerpt">{ticket.description}</span>
+                          </div>
+                        </td>
+                        <td>
+                          <CategoryBadge name={ticket.category.name} />
+                        </td>
+                        <td>
+                          <PriorityBadge priority={ticket.priority} />
+                        </td>
+                        <td>
+                          <StatusBadge status={ticket.status} />
+                        </td>
+                        <td className="text-body-secondary tabular-nums">
+                          <span className="d-inline-flex align-items-center gap-1">
+                            <CommentIcon size={14} />
+                            <span>{ticket._count?.comments ?? 0}</span>
+                          </span>
+                        </td>
+                        <td className="pe-3 text-body-secondary small text-nowrap tabular-nums">
+                          {new Date(ticket.createdAt).toLocaleDateString()}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              </div>
+
+              <div className="d-md-none">
                 {tickets.map((ticket) => (
-                  <tr key={ticket.id}>
-                    <td>
-                      <Link
-                        to={`/tickets/${ticket.id}`}
-                        className="text-decoration-none fw-semibold"
-                      >
-                        {ticket.title}
-                      </Link>
-                    </td>
-                    <td>
-                      <CategoryBadge name={ticket.category.name} />
-                    </td>
-                    <td>
-                      <PriorityBadge priority={ticket.priority} />
-                    </td>
-                    <td>
-                      <StatusBadge status={ticket.status} />
-                    </td>
-                    <td>{ticket._count?.comments ?? 0}</td>
-                    <td className="text-muted small">
-                      {new Date(ticket.createdAt).toLocaleDateString()}
-                    </td>
-                  </tr>
+                  <div key={ticket.id} className="ticket-card">
+                    <div className="d-flex justify-content-between align-items-center gap-2 mb-1">
+                      <span className="ticket-id-tag">#{ticket.id.slice(0, 8)}</span>
+                      <span className="text-body-secondary small tabular-nums">
+                        {new Date(ticket.createdAt).toLocaleDateString()}
+                      </span>
+                    </div>
+                    <Link
+                      to={`/tickets/${ticket.id}`}
+                      className="text-decoration-none fw-semibold d-block mb-1 text-break"
+                    >
+                      {ticket.title}
+                    </Link>
+                    <p className="text-body-secondary small mb-2 ticket-card-excerpt">
+                      {ticket.description}
+                    </p>
+                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                      <div className="d-flex flex-wrap align-items-center gap-2">
+                        <CategoryBadge name={ticket.category.name} />
+                        <PriorityBadge priority={ticket.priority} />
+                        <StatusBadge status={ticket.status} />
+                      </div>
+                      <span className="text-body-secondary small tabular-nums d-inline-flex align-items-center gap-1">
+                        <CommentIcon size={14} />
+                        <span>{ticket._count?.comments ?? 0}</span>
+                      </span>
+                    </div>
+                  </div>
                 ))}
-              </tbody>
-            </Table>
+              </div>
+            </>
           )}
         </Card.Body>
-      </Card>
 
-      {pagination && pagination.totalPages > 1 && (
-        <div className="d-flex justify-content-between align-items-center mt-3">
-          <span className="text-muted small">
-            Page {pagination.page} of {pagination.totalPages} ({pagination.total} total)
-          </span>
-          <Pagination className="mb-0">
-            <Pagination.Prev
-              disabled={pagination.page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            />
-            {Array.from({ length: pagination.totalPages }, (_, idx) => idx + 1).map((pageNum) => (
-              <Pagination.Item
-                key={pageNum}
-                active={pageNum === pagination.page}
-                onClick={() => setPage(pageNum)}
-              >
-                {pageNum}
-              </Pagination.Item>
-            ))}
-            <Pagination.Next
-              disabled={pagination.page >= pagination.totalPages}
-              onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
-            />
-          </Pagination>
-        </div>
-      )}
-    </div>
+        {pagination && pagination.total > 0 && (
+          <Card.Footer className="py-2">
+            <TablePagination pagination={pagination} onPageChange={setPage} />
+          </Card.Footer>
+        )}
+      </Card>
+    </>
   );
 }

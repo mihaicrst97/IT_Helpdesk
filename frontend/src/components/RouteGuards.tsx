@@ -1,23 +1,13 @@
-import { Spinner } from 'react-bootstrap';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
-
-function CenteredSpinner() {
-  return (
-    <div className="d-flex justify-content-center align-items-center min-vh-100">
-      <Spinner animation="border" role="status" variant="dark">
-        <span className="visually-hidden">Loading...</span>
-      </Spinner>
-    </div>
-  );
-}
+import { LoadingSpinner } from './LoadingSpinner';
 
 export function ProtectedRoute() {
   const { user, isLoading } = useAuth();
   const location = useLocation();
 
   if (isLoading) {
-    return <CenteredSpinner />;
+    return <LoadingSpinner fullScreen />;
   }
 
   if (!user) {
@@ -31,7 +21,7 @@ export function AdminRoute() {
   const { user, isLoading } = useAuth();
 
   if (isLoading) {
-    return <CenteredSpinner />;
+    return <LoadingSpinner fullScreen />;
   }
 
   if (!user) {
@@ -49,7 +39,7 @@ export function GuestOnlyRoute() {
   const { user, isLoading } = useAuth();
 
   if (isLoading) {
-    return <CenteredSpinner />;
+    return <LoadingSpinner fullScreen />;
   }
 
   if (user) {

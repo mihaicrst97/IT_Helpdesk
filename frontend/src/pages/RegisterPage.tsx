@@ -1,11 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
-import { Alert, Button, Card, Col, Container, Form, Row, Spinner } from 'react-bootstrap';
+import { Alert, Button, Form, Spinner } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { extractApiError } from '../api/client';
 import { registerApi } from '../api/endpoints';
+import { AuthCard } from '../components/AuthCard';
 import { useAuth } from '../context/useAuth';
 
 const registerSchema = z
@@ -51,88 +52,79 @@ export function RegisterPage() {
   }
 
   return (
-    <Container className="py-5">
-      <Row className="justify-content-center">
-        <Col md={6} lg={5}>
-          <Card className="shadow-sm border">
-            <Card.Body className="p-4">
-              <h1 className="h4 mb-1">Create Account</h1>
-              <p className="text-muted small mb-4">Register as a standard employee reporter.</p>
+    <AuthCard
+      title="Create account"
+      subtitle="Register as a standard employee reporter."
+      footer={
+        <>
+          Already have an account? <Link to="/login">Sign in</Link>
+        </>
+      }
+    >
+      {serverError && <Alert variant="danger">{serverError}</Alert>}
 
-              {serverError && <Alert variant="danger">{serverError}</Alert>}
+      <Form onSubmit={handleSubmit(onSubmit)} noValidate>
+        <Form.Group className="mb-3" controlId="register-fullname">
+          <Form.Label>Full Name</Form.Label>
+          <Form.Control
+            type="text"
+            placeholder="Jane Doe"
+            autoComplete="name"
+            isInvalid={Boolean(errors.fullName)}
+            {...register('fullName')}
+          />
+          <Form.Control.Feedback type="invalid">{errors.fullName?.message}</Form.Control.Feedback>
+        </Form.Group>
 
-              <Form onSubmit={handleSubmit(onSubmit)} noValidate>
-                <Form.Group className="mb-3" controlId="register-fullname">
-                  <Form.Label>Full Name</Form.Label>
-                  <Form.Control
-                    type="text"
-                    placeholder="Jane Doe"
-                    isInvalid={Boolean(errors.fullName)}
-                    {...register('fullName')}
-                  />
-                  <Form.Control.Feedback type="invalid">
-                    {errors.fullName?.message}
-                  </Form.Control.Feedback>
-                </Form.Group>
+        <Form.Group className="mb-3" controlId="register-email">
+          <Form.Label>Email</Form.Label>
+          <Form.Control
+            type="email"
+            placeholder="jane.doe@helpdesk.local"
+            autoComplete="email"
+            isInvalid={Boolean(errors.email)}
+            {...register('email')}
+          />
+          <Form.Control.Feedback type="invalid">{errors.email?.message}</Form.Control.Feedback>
+        </Form.Group>
 
-                <Form.Group className="mb-3" controlId="register-email">
-                  <Form.Label>Email</Form.Label>
-                  <Form.Control
-                    type="email"
-                    placeholder="jane.doe@helpdesk.local"
-                    isInvalid={Boolean(errors.email)}
-                    {...register('email')}
-                  />
-                  <Form.Control.Feedback type="invalid">
-                    {errors.email?.message}
-                  </Form.Control.Feedback>
-                </Form.Group>
+        <Form.Group className="mb-3" controlId="register-password">
+          <Form.Label>Password</Form.Label>
+          <Form.Control
+            type="password"
+            placeholder="Minimum 8 characters"
+            autoComplete="new-password"
+            isInvalid={Boolean(errors.password)}
+            {...register('password')}
+          />
+          <Form.Control.Feedback type="invalid">{errors.password?.message}</Form.Control.Feedback>
+        </Form.Group>
 
-                <Form.Group className="mb-3" controlId="register-password">
-                  <Form.Label>Password</Form.Label>
-                  <Form.Control
-                    type="password"
-                    placeholder="Minimum 8 characters"
-                    isInvalid={Boolean(errors.password)}
-                    {...register('password')}
-                  />
-                  <Form.Control.Feedback type="invalid">
-                    {errors.password?.message}
-                  </Form.Control.Feedback>
-                </Form.Group>
+        <Form.Group className="mb-4" controlId="register-confirm-password">
+          <Form.Label>Confirm Password</Form.Label>
+          <Form.Control
+            type="password"
+            placeholder="Re-enter your password"
+            autoComplete="new-password"
+            isInvalid={Boolean(errors.confirmPassword)}
+            {...register('confirmPassword')}
+          />
+          <Form.Control.Feedback type="invalid">
+            {errors.confirmPassword?.message}
+          </Form.Control.Feedback>
+        </Form.Group>
 
-                <Form.Group className="mb-4" controlId="register-confirm-password">
-                  <Form.Label>Confirm Password</Form.Label>
-                  <Form.Control
-                    type="password"
-                    placeholder="Re-enter your password"
-                    isInvalid={Boolean(errors.confirmPassword)}
-                    {...register('confirmPassword')}
-                  />
-                  <Form.Control.Feedback type="invalid">
-                    {errors.confirmPassword?.message}
-                  </Form.Control.Feedback>
-                </Form.Group>
-
-                <Button type="submit" variant="dark" className="w-100" disabled={isSubmitting}>
-                  {isSubmitting ? (
-                    <>
-                      <Spinner size="sm" animation="border" className="me-2" />
-                      Creating Account...
-                    </>
-                  ) : (
-                    'Create Account'
-                  )}
-                </Button>
-              </Form>
-
-              <div className="text-center mt-3 small">
-                Already have an account? <Link to="/login">Sign in</Link>
-              </div>
-            </Card.Body>
-          </Card>
-        </Col>
-      </Row>
-    </Container>
+        <Button type="submit" variant="primary" className="w-100 py-2" disabled={isSubmitting}>
+          {isSubmitting ? (
+            <>
+              <Spinner size="sm" animation="border" className="me-2" />
+              Creating Account...
+            </>
+          ) : (
+            'Create Account'
+          )}
+        </Button>
+      </Form>
+    </AuthCard>
   );
 }

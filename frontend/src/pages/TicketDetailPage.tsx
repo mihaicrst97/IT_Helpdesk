@@ -1,22 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Alert, Button, Card, Col, Form, ListGroup, Row, Spinner } from 'react-bootstrap';
+import { Alert, Button, Card, Col, Form, ListGroup, Row } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import { Link, useParams } from 'react-router-dom';
 import { z } from 'zod';
 import { extractApiError } from '../api/client';
-import {
-  addTicketCommentApi,
-  fetchTicketByIdApi,
-  updateTicketStatusApi,
-} from '../api/endpoints';
-import {
-  CategoryBadge,
-  PriorityBadge,
-  RoleBadge,
-  StatusBadge,
-} from '../components/StatusBadges';
+import { addTicketCommentApi, fetchTicketByIdApi, updateTicketStatusApi } from '../api/endpoints';
+import { ArrowLeftIcon, ClockIcon, UserIcon } from '../components/Icons';
+import { LoadingSpinner } from '../components/LoadingSpinner';
+import { getInitials } from '../utils/format';
+import { CategoryBadge, PriorityBadge, RoleBadge, StatusBadge } from '../components/StatusBadges';
 import { useAuth } from '../context/useAuth';
 import { TicketStatus } from '../types/api';
 
@@ -90,14 +84,10 @@ export function TicketDetailPage() {
     },
   });
 
+  const backPath = user?.role === 'ADMIN' ? '/admin' : '/dashboard';
+
   if (ticketQuery.isLoading) {
-    return (
-      <div className="text-center py-5">
-        <Spinner animation="border" role="status" variant="dark">
-          <span className="visually-hidden">Loading ticket...</span>
-        </Spinner>
-      </div>
-    );
+    return <LoadingSpinner label="Loading ticket..." />;
   }
 
   if (ticketQuery.isError || !ticketQuery.data) {
@@ -106,7 +96,7 @@ export function TicketDetailPage() {
         <Alert variant="danger">
           {extractApiError(ticketQuery.error, 'Ticket could not be loaded.')}
         </Alert>
-        <Link to={user?.role === 'ADMIN' ? '/admin' : '/dashboard'} className="btn btn-dark">
+        <Link to={backPath} className="btn btn-outline-secondary">
           Go Back
         </Link>
       </div>
@@ -115,8 +105,7 @@ export function TicketDetailPage() {
 
   const ticket = ticketQuery.data;
   const isCertifiedAdmin =
-    user?.role === 'ADMIN' &&
-    user.certifications.some((cert) => cert.id === ticket.category.id);
+    user?.role === 'ADMIN' && user.certifications.some((cert) => cert.id === ticket.category.id);
 
   function onCommentSubmit(values: CommentFormValues): void {
     setActionError(null);
@@ -124,36 +113,120 @@ export function TicketDetailPage() {
   }
 
   return (
-    <div>
-      <div className="d-flex justify-content-between align-items-center mb-3">
+    <>
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <Link
-          to={user?.role === 'ADMIN' ? '/admin' : '/dashboard'}
-          className="btn btn-outline-secondary btn-sm"
+          to={backPath}
+          className="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2"
         >
-          Back to List
+          <ArrowLeftIcon size={14} />
+          <span>Back to List</span>
         </Link>
+        <span className="ticket-id-tag">Ticket #{ticket.id.slice(0, 8)}</span>
       </div>
 
       {actionError && <Alert variant="danger">{actionError}</Alert>}
 
-      <Card className="shadow-sm border mb-4">
-        <Card.Body>
-          <div className="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
-            <div>
-              <h1 className="h4 mb-2">{ticket.title}</h1>
-              <div className="d-flex flex-wrap align-items-center gap-2">
-                <CategoryBadge name={ticket.category.name} />
-                <PriorityBadge priority={ticket.priority} />
-                <StatusBadge status={ticket.status} testId="ticket-status-badge" />
-              </div>
-            </div>
+      <Card className="mb-4">
+        <Card.Body className="p-3 p-sm-4">
+          <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
+            <CategoryBadge name={ticket.category.name} />
+            <PriorityBadge priority={ticket.priority} />
+            <StatusBadge status={ticket.status} testId="ticket-status-badge" />
+          </div>
+          <h1 className="h4 mb-0 text-body-emphasis fw-semibold text-break">{ticket.title}</h1>
+        </Card.Body>
+      </Card>
 
-            {isCertifiedAdmin && (
-              <div className="d-flex align-items-center gap-2">
+      <Row className="g-4">
+        <Col lg={8} className="order-2 order-lg-1">
+          <Card className="mb-4">
+            <Card.Header className="py-3">
+              <h2 className="h6 mb-0 text-body-emphasis">Description</h2>
+            </Card.Header>
+            <Card.Body className="p-3 p-sm-4">
+              <p className="mb-0 text-pre-wrap text-break">{ticket.description}</p>
+            </Card.Body>
+          </Card>
+
+          <Card>
+            <Card.Header className="py-3">
+              <h2 className="h6 mb-0 text-body-emphasis tabular-nums">
+                Discussion Thread ({ticket.comments.length})
+              </h2>
+            </Card.Header>
+            <ListGroup variant="flush">
+              {ticket.comments.length === 0 ? (
+                <ListGroup.Item className="text-body-secondary py-4 text-center">
+                  No comments yet.
+                </ListGroup.Item>
+              ) : (
+                ticket.comments.map((comment) => (
+                  <ListGroup.Item key={comment.id} className="comment-item">
+                    <div className="d-flex align-items-start gap-2 gap-sm-3">
+                      <span className="avatar-initials avatar-initials-sm mt-1">
+                        {getInitials(comment.author.fullName)}
+                      </span>
+                      <div className="min-w-0 flex-grow-1">
+                        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                          <div className="d-flex flex-wrap align-items-center gap-2">
+                            <span className="fw-semibold text-body-emphasis">
+                              {comment.author.fullName}
+                            </span>
+                            <RoleBadge role={comment.author.role} />
+                          </div>
+                          <span className="text-body-secondary small tabular-nums">
+                            {new Date(comment.createdAt).toLocaleString()}
+                          </span>
+                        </div>
+                        <p className="mb-0 text-pre-wrap text-break">{comment.content}</p>
+                      </div>
+                    </div>
+                  </ListGroup.Item>
+                ))
+              )}
+            </ListGroup>
+            <Card.Footer className="p-3 p-sm-4">
+              <Form onSubmit={handleSubmit(onCommentSubmit)} noValidate>
+                <Form.Group className="mb-3" controlId="ticket-comment-input">
+                  <Form.Label className="small fw-semibold">Add a Comment</Form.Label>
+                  <Form.Control
+                    as="textarea"
+                    rows={3}
+                    placeholder="Write a troubleshooting update or question"
+                    isInvalid={Boolean(errors.content)}
+                    {...register('content')}
+                  />
+                  <Form.Control.Feedback type="invalid">
+                    {errors.content?.message}
+                  </Form.Control.Feedback>
+                </Form.Group>
+                <div className="d-grid d-sm-flex justify-content-sm-end">
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="sm"
+                    disabled={commentMutation.isPending}
+                  >
+                    {commentMutation.isPending ? 'Posting...' : 'Post Comment'}
+                  </Button>
+                </div>
+              </Form>
+            </Card.Footer>
+          </Card>
+        </Col>
+
+        <Col lg={4} className="order-1 order-lg-2">
+          {isCertifiedAdmin && (
+            <Card className="mb-4">
+              <Card.Header className="py-3">
+                <h2 className="h6 mb-0 text-body-emphasis">Update Status</h2>
+              </Card.Header>
+              <Card.Body>
                 <Form.Select
-                  size="sm"
                   aria-label="Ticket Status"
                   data-testid="detail-status-select"
+                  className="mb-2"
                   value={selectedStatus}
                   onChange={(e) => setSelectedStatus(e.target.value as TicketStatus)}
                   disabled={statusMutation.isPending}
@@ -163,87 +236,54 @@ export function TicketDetailPage() {
                   <option value="RESOLVED">Resolved</option>
                 </Form.Select>
                 <Button
-                  size="sm"
-                  variant="dark"
+                  variant="primary"
+                  className="w-100"
                   disabled={statusMutation.isPending || selectedStatus === ticket.status}
                   onClick={() => statusMutation.mutate(selectedStatus)}
                 >
                   {statusMutation.isPending ? 'Saving...' : 'Update Status'}
                 </Button>
-              </div>
-            )}
-          </div>
-
-          <Row className="text-muted small border-top border-bottom py-2 mb-3 g-2">
-            <Col md={4}>
-              <strong>Reporter:</strong> {ticket.author.fullName} ({ticket.author.email})
-            </Col>
-            <Col md={4}>
-              <strong>Assigned Admin:</strong>{' '}
-              {ticket.assignedAdmin ? ticket.assignedAdmin.fullName : 'Unassigned'}
-            </Col>
-            <Col md={4}>
-              <strong>Created:</strong> {new Date(ticket.createdAt).toLocaleString()}
-            </Col>
-          </Row>
-
-          <p className="mb-0" style={{ whiteSpace: 'pre-wrap' }}>
-            {ticket.description}
-          </p>
-        </Card.Body>
-      </Card>
-
-      <Card className="shadow-sm border">
-        <Card.Header className="bg-white">
-          <h2 className="h6 mb-0">Discussion Thread ({ticket.comments.length})</h2>
-        </Card.Header>
-        <ListGroup variant="flush">
-          {ticket.comments.length === 0 ? (
-            <ListGroup.Item className="text-muted py-4 text-center">
-              No comments yet.
-            </ListGroup.Item>
-          ) : (
-            ticket.comments.map((comment) => (
-              <ListGroup.Item key={comment.id} className="py-3">
-                <div className="d-flex justify-content-between align-items-center mb-1">
-                  <div className="d-flex align-items-center gap-2">
-                    <strong>{comment.author.fullName}</strong>
-                    <RoleBadge role={comment.author.role} />
-                  </div>
-                  <span className="text-muted small">
-                    {new Date(comment.createdAt).toLocaleString()}
-                  </span>
-                </div>
-                <p className="mb-0" style={{ whiteSpace: 'pre-wrap' }}>
-                  {comment.content}
-                </p>
-              </ListGroup.Item>
-            ))
+              </Card.Body>
+            </Card>
           )}
-        </ListGroup>
-        <Card.Body className="border-top bg-light">
-          <Form onSubmit={handleSubmit(onCommentSubmit)} noValidate>
-            <Form.Group className="mb-2" controlId="ticket-comment-input">
-              <Form.Label className="small fw-semibold">Add a Comment</Form.Label>
-              <Form.Control
-                as="textarea"
-                rows={3}
-                placeholder="Write a troubleshooting update or question..."
-                isInvalid={Boolean(errors.content)}
-                {...register('content')}
-              />
-              <Form.Control.Feedback type="invalid">
-                {errors.content?.message}
-              </Form.Control.Feedback>
-            </Form.Group>
-            <div className="d-flex justify-content-end">
-              <Button type="submit" variant="dark" size="sm" disabled={commentMutation.isPending}>
-                {commentMutation.isPending ? 'Posting...' : 'Post Comment'}
-              </Button>
-            </div>
-          </Form>
-        </Card.Body>
-      </Card>
-    </div>
+
+          <Card>
+            <Card.Header className="py-3">
+              <h2 className="h6 mb-0 text-body-emphasis">Details</h2>
+            </Card.Header>
+            <Card.Body>
+              <dl className="mb-0 small">
+                <dt className="text-body-secondary fw-normal d-flex align-items-center gap-1 mb-1">
+                  <UserIcon size={14} />
+                  <span>Reporter</span>
+                </dt>
+                <dd className="mb-3">
+                  <div className="text-body-emphasis fw-medium">{ticket.author.fullName}</div>
+                  <div className="text-body-secondary text-break">{ticket.author.email}</div>
+                </dd>
+
+                <dt className="text-body-secondary fw-normal mb-1">Assigned Admin</dt>
+                <dd className="mb-3 text-body-emphasis">
+                  {ticket.assignedAdmin ? ticket.assignedAdmin.fullName : 'Unassigned'}
+                </dd>
+
+                <dt className="text-body-secondary fw-normal d-flex align-items-center gap-1 mb-1">
+                  <ClockIcon size={14} />
+                  <span>Created</span>
+                </dt>
+                <dd className="mb-3 text-body-emphasis tabular-nums">
+                  {new Date(ticket.createdAt).toLocaleString()}
+                </dd>
+
+                <dt className="text-body-secondary fw-normal mb-1">Last Updated</dt>
+                <dd className="mb-0 text-body-emphasis tabular-nums">
+                  {new Date(ticket.updatedAt).toLocaleString()}
+                </dd>
+              </dl>
+            </Card.Body>
+          </Card>
+        </Col>
+      </Row>
+    </>
   );
 }

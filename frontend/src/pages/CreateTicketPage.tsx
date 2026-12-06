@@ -7,6 +7,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { extractApiError } from '../api/client';
 import { createTicketApi, fetchCategoriesApi } from '../api/endpoints';
+import { ArrowLeftIcon } from '../components/Icons';
+import { PageHeader } from '../components/PageHeader';
+import { PriorityBadge } from '../components/StatusBadges';
 
 const createTicketSchema = z.object({
   title: z
@@ -70,120 +73,180 @@ export function CreateTicketPage() {
   }
 
   return (
-    <Row className="justify-content-center">
-      <Col lg={8}>
-        <div className="d-flex justify-content-between align-items-center mb-4">
-          <div>
-            <h1 className="h3 mb-1">Create Support Ticket</h1>
-            <p className="text-muted mb-0">
-              Submit an incident for category-based engineering routing.
-            </p>
-          </div>
-          <Link to="/dashboard" className="btn btn-outline-secondary">
-            Back to My Tickets
+    <>
+      <PageHeader
+        eyebrow="Workspace"
+        title="Create Support Ticket"
+        subtitle="Describe the issue and choose the category that best matches it."
+        actions={
+          <Link
+            to="/dashboard"
+            className="btn btn-outline-secondary d-inline-flex align-items-center justify-content-center gap-2"
+          >
+            <ArrowLeftIcon size={15} />
+            <span>Back to My Tickets</span>
           </Link>
-        </div>
+        }
+      />
 
-        <Card className="shadow-sm border">
-          <Card.Body className="p-4">
-            {serverError && <Alert variant="danger">{serverError}</Alert>}
-            {categoriesQuery.isError && (
-              <Alert variant="danger">
-                {extractApiError(categoriesQuery.error, 'Unable to load categories.')}
-              </Alert>
-            )}
+      <Row className="g-4">
+        <Col lg={8}>
+          <Card>
+            <Card.Body className="p-4">
+              {serverError && <Alert variant="danger">{serverError}</Alert>}
+              {categoriesQuery.isError && (
+                <Alert variant="danger">
+                  {extractApiError(categoriesQuery.error, 'Unable to load categories.')}
+                </Alert>
+              )}
 
-            <Form onSubmit={handleSubmit(onSubmit)} noValidate>
-              <Form.Group className="mb-3" controlId="ticket-title">
-                <Form.Label>Title</Form.Label>
-                <Form.Control
-                  type="text"
-                  placeholder="Brief summary of the issue"
-                  isInvalid={Boolean(errors.title)}
-                  {...register('title')}
-                />
-                <Form.Control.Feedback type="invalid">
-                  {errors.title?.message}
-                </Form.Control.Feedback>
-              </Form.Group>
+              <Form onSubmit={handleSubmit(onSubmit)} noValidate>
+                <Form.Group className="mb-3" controlId="ticket-title">
+                  <Form.Label>Title</Form.Label>
+                  <Form.Control
+                    type="text"
+                    placeholder="Brief summary of the issue"
+                    isInvalid={Boolean(errors.title)}
+                    {...register('title')}
+                  />
+                  <Form.Control.Feedback type="invalid">
+                    {errors.title?.message}
+                  </Form.Control.Feedback>
+                </Form.Group>
 
-              <Row className="g-3 mb-3">
-                <Col md={6}>
-                  <Form.Group controlId="ticket-category">
-                    <Form.Label>Category</Form.Label>
-                    <Form.Select
-                      disabled={categoriesQuery.isLoading}
-                      isInvalid={Boolean(errors.categoryId)}
-                      {...register('categoryId')}
-                    >
-                      <option value="">Select a category</option>
-                      {(categoriesQuery.data ?? []).map((cat) => (
-                        <option key={cat.id} value={cat.id}>
-                          {cat.name}
-                        </option>
-                      ))}
-                    </Form.Select>
-                    <Form.Control.Feedback type="invalid">
-                      {errors.categoryId?.message}
-                    </Form.Control.Feedback>
-                  </Form.Group>
-                </Col>
+                <Row className="g-3 mb-3">
+                  <Col md={6}>
+                    <Form.Group controlId="ticket-category">
+                      <Form.Label>Category</Form.Label>
+                      <Form.Select
+                        disabled={categoriesQuery.isLoading}
+                        isInvalid={Boolean(errors.categoryId)}
+                        {...register('categoryId')}
+                      >
+                        <option value="">Select a category</option>
+                        {(categoriesQuery.data ?? []).map((cat) => (
+                          <option key={cat.id} value={cat.id}>
+                            {cat.name}
+                          </option>
+                        ))}
+                      </Form.Select>
+                      <Form.Control.Feedback type="invalid">
+                        {errors.categoryId?.message}
+                      </Form.Control.Feedback>
+                      <Form.Text className="text-body-secondary">
+                        Routes the ticket to the matching support team.
+                      </Form.Text>
+                    </Form.Group>
+                  </Col>
 
-                <Col md={6}>
-                  <Form.Group controlId="ticket-priority">
-                    <Form.Label>Priority</Form.Label>
-                    <Form.Select
-                      isInvalid={Boolean(errors.priority)}
-                      {...register('priority')}
-                    >
-                      <option value="LOW">LOW</option>
-                      <option value="MEDIUM">MEDIUM</option>
-                      <option value="CRITICAL">CRITICAL</option>
-                    </Form.Select>
-                    <Form.Control.Feedback type="invalid">
-                      {errors.priority?.message}
-                    </Form.Control.Feedback>
-                  </Form.Group>
-                </Col>
-              </Row>
+                  <Col md={6}>
+                    <Form.Group controlId="ticket-priority">
+                      <Form.Label>Priority</Form.Label>
+                      <Form.Select isInvalid={Boolean(errors.priority)} {...register('priority')}>
+                        <option value="LOW">LOW</option>
+                        <option value="MEDIUM">MEDIUM</option>
+                        <option value="CRITICAL">CRITICAL</option>
+                      </Form.Select>
+                      <Form.Control.Feedback type="invalid">
+                        {errors.priority?.message}
+                      </Form.Control.Feedback>
+                      <Form.Text className="text-body-secondary">
+                        Select CRITICAL only when work is fully blocked.
+                      </Form.Text>
+                    </Form.Group>
+                  </Col>
+                </Row>
 
-              <Form.Group className="mb-4" controlId="ticket-description">
-                <Form.Label>Description</Form.Label>
-                <Form.Control
-                  as="textarea"
-                  rows={5}
-                  placeholder="Provide steps to reproduce, workstation ID, or error details..."
-                  isInvalid={Boolean(errors.description)}
-                  {...register('description')}
-                />
-                <Form.Control.Feedback type="invalid">
-                  {errors.description?.message}
-                </Form.Control.Feedback>
-              </Form.Group>
+                <Form.Group className="mb-4" controlId="ticket-description">
+                  <Form.Label>Description</Form.Label>
+                  <Form.Control
+                    as="textarea"
+                    rows={6}
+                    placeholder="Steps to reproduce, workstation ID, or error details"
+                    isInvalid={Boolean(errors.description)}
+                    {...register('description')}
+                  />
+                  <Form.Control.Feedback type="invalid">
+                    {errors.description?.message}
+                  </Form.Control.Feedback>
+                </Form.Group>
 
-              <div className="d-flex justify-content-end gap-2">
-                <Link to="/dashboard" className="btn btn-outline-secondary">
-                  Cancel
-                </Link>
-                <Button
-                  type="submit"
-                  variant="dark"
-                  disabled={createMutation.isPending || categoriesQuery.isLoading}
+                <div className="d-flex flex-column-reverse flex-sm-row justify-content-end gap-2">
+                  <Link to="/dashboard" className="btn btn-outline-secondary">
+                    Cancel
+                  </Link>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    disabled={createMutation.isPending || categoriesQuery.isLoading}
+                  >
+                    {createMutation.isPending ? (
+                      <>
+                        <Spinner size="sm" animation="border" className="me-2" />
+                        Submitting...
+                      </>
+                    ) : (
+                      'Submit Ticket'
+                    )}
+                  </Button>
+                </div>
+              </Form>
+            </Card.Body>
+          </Card>
+        </Col>
+
+        <Col lg={4}>
+          <Card>
+            <Card.Header className="py-3">
+              <h2 className="h6 mb-0 text-body-emphasis">Submission Guidelines</h2>
+            </Card.Header>
+            <Card.Body className="small">
+              <div className="mb-4">
+                <div
+                  className="text-uppercase text-body-secondary fw-semibold mb-2"
+                  style={{ fontSize: '0.72rem' }}
                 >
-                  {createMutation.isPending ? (
-                    <>
-                      <Spinner size="sm" animation="border" className="me-2" />
-                      Submitting...
-                    </>
-                  ) : (
-                    'Submit Ticket'
-                  )}
-                </Button>
+                  Priority Levels
+                </div>
+                <div className="d-flex flex-column gap-2">
+                  <div className="d-flex align-items-start gap-2">
+                    <PriorityBadge priority="LOW" />
+                    <span className="text-body-secondary">
+                      Minor inconvenience or general question with an available workaround.
+                    </span>
+                  </div>
+                  <div className="d-flex align-items-start gap-2">
+                    <PriorityBadge priority="MEDIUM" />
+                    <span className="text-body-secondary">
+                      Degraded tool, license request, or intermittent device issue.
+                    </span>
+                  </div>
+                  <div className="d-flex align-items-start gap-2">
+                    <PriorityBadge priority="CRITICAL" />
+                    <span className="text-body-secondary">
+                      Workstation outage, network loss, or blocker affecting production work.
+                    </span>
+                  </div>
+                </div>
               </div>
-            </Form>
-          </Card.Body>
-        </Card>
-      </Col>
-    </Row>
+
+              <div>
+                <div
+                  className="text-uppercase text-body-secondary fw-semibold mb-2"
+                  style={{ fontSize: '0.72rem' }}
+                >
+                  Helpful Details
+                </div>
+                <ul className="text-body-secondary ps-3 mb-0 d-flex flex-column gap-1">
+                  <li>Workstation hostname, asset tag, or room number.</li>
+                  <li>Exact error message or application name and version.</li>
+                  <li>Steps already attempted before submitting.</li>
+                </ul>
+              </div>
+            </Card.Body>
+          </Card>
+        </Col>
+      </Row>
+    </>
   );
 }

@@ -8,29 +8,113 @@ import {
   LinearScale,
   Tooltip,
 } from 'chart.js';
-import { Alert, Badge, Card, Col, Row, Spinner } from 'react-bootstrap';
+import { ReactNode } from 'react';
+import { Alert, Card, Col, Row } from 'react-bootstrap';
 import { Bar, Doughnut } from 'react-chartjs-2';
+import { Link } from 'react-router-dom';
 import { extractApiError } from '../api/client';
 import { fetchAdminAnalyticsApi } from '../api/endpoints';
-import { useAuth } from '../context/useAuth';
+import {
+  ArrowLeftIcon,
+  CheckCircleIcon,
+  ClockIcon,
+  ShieldIcon,
+  TicketIcon,
+} from '../components/Icons';
+import { LoadingSpinner } from '../components/LoadingSpinner';
+import { PageHeader } from '../components/PageHeader';
 
 ChartJS.register(ArcElement, BarElement, CategoryScale, LinearScale, Tooltip, Legend);
+ChartJS.defaults.font.family =
+  "'Plus Jakarta Sans Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+ChartJS.defaults.color = 'rgba(213, 221, 232, 0.62)';
+ChartJS.defaults.borderColor = '#253346';
+ChartJS.defaults.animation = false;
+
+const CARD_BG = '#141e2b';
+const ACCENT = '#4fa3e0';
+const PRIORITY_COLORS = ['#6c7a8c', '#e0a43a', '#e05a5a'];
+const STATUS_COLORS = [ACCENT, '#3cc4d8', '#4cae7a'];
+
+const doughnutOptions = {
+  responsive: true,
+  maintainAspectRatio: false,
+  cutout: '66%',
+  plugins: { legend: { display: false } },
+};
+
+interface BreakdownItem {
+  label: string;
+  count: number;
+  color: string;
+}
+
+function StatCard({
+  label,
+  value,
+  accentClass,
+  tone,
+  icon,
+}: {
+  label: string;
+  value: number;
+  accentClass: string;
+  tone?: string;
+  icon: ReactNode;
+}) {
+  return (
+    <Card className={`h-100 kpi-card ${accentClass}`}>
+      <Card.Body className="p-3 p-sm-4">
+        <div className="d-flex justify-content-between align-items-center mb-2">
+          <span
+            className="small text-uppercase text-body-secondary fw-semibold"
+            style={{ fontSize: '0.7rem', letterSpacing: '0.04em' }}
+          >
+            {label}
+          </span>
+          <span className="text-body-secondary">{icon}</span>
+        </div>
+        <div className={`h2 mb-0 fw-semibold tabular-nums ${tone ?? 'text-body-emphasis'}`}>
+          {value}
+        </div>
+      </Card.Body>
+    </Card>
+  );
+}
+
+function BreakdownList({ items, total }: { items: BreakdownItem[]; total: number }) {
+  return (
+    <div className="flex-grow-1 w-100 d-flex flex-column gap-2">
+      {items.map((item) => {
+        const pct = total > 0 ? Math.round((item.count / total) * 100) : 0;
+        return (
+          <div
+            key={item.label}
+            className="d-flex justify-content-between align-items-center py-1 border-bottom"
+          >
+            <div className="d-flex align-items-center gap-2 small">
+              <span className="legend-dot" style={{ backgroundColor: item.color }} />
+              <span className="text-body-emphasis">{item.label}</span>
+            </div>
+            <div className="small tabular-nums">
+              <span className="fw-semibold text-body-emphasis">{item.count}</span>
+              <span className="text-body-secondary ms-2">({pct}%)</span>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 export function AnalyticsPage() {
-  const { user } = useAuth();
   const analyticsQuery = useQuery({
     queryKey: ['admin-analytics'],
     queryFn: fetchAdminAnalyticsApi,
   });
 
   if (analyticsQuery.isLoading) {
-    return (
-      <div className="text-center py-5">
-        <Spinner animation="border" role="status" variant="dark">
-          <span className="visually-hidden">Loading analytics...</span>
-        </Spinner>
-      </div>
-    );
+    return <LoadingSpinner label="Loading analytics..." />;
   }
 
   if (analyticsQuery.isError || !analyticsQuery.data) {
@@ -46,148 +130,196 @@ export function AnalyticsPage() {
   const inProgressCount = data.byStatus.find((item) => item.status === 'IN_PROGRESS')?.count ?? 0;
   const resolvedCount = data.byStatus.find((item) => item.status === 'RESOLVED')?.count ?? 0;
 
+  const priorityItems: BreakdownItem[] = data.byPriority.map((item, idx) => ({
+    label: item.priority,
+    count: item.count,
+    color: PRIORITY_COLORS[idx] ?? ACCENT,
+  }));
+
+  const statusItems: BreakdownItem[] = [
+    { label: 'Open', count: openCount, color: STATUS_COLORS[0] },
+    { label: 'In Progress', count: inProgressCount, color: STATUS_COLORS[1] },
+    { label: 'Resolved', count: resolvedCount, color: STATUS_COLORS[2] },
+  ];
+
   const categoryChartData = {
     labels: data.byCategory.map((item) => item.categoryName),
     datasets: [
       {
         label: 'Tickets',
         data: data.byCategory.map((item) => item.count),
-        backgroundColor: '#212529',
+        backgroundColor: ACCENT,
         borderRadius: 4,
+        maxBarThickness: 48,
       },
     ],
   };
 
   const priorityChartData = {
-    labels: data.byPriority.map((item) => item.priority),
+    labels: priorityItems.map((item) => item.label),
     datasets: [
       {
-        data: data.byPriority.map((item) => item.count),
-        backgroundColor: ['#6c757d', '#ffc107', '#dc3545'],
+        data: priorityItems.map((item) => item.count),
+        backgroundColor: priorityItems.map((item) => item.color),
+        borderColor: CARD_BG,
+        borderWidth: 2,
       },
     ],
   };
 
   const statusChartData = {
-    labels: ['Open', 'In Progress', 'Resolved'],
+    labels: statusItems.map((item) => item.label),
     datasets: [
       {
-        data: [openCount, inProgressCount, resolvedCount],
-        backgroundColor: ['#0d6efd', '#0dcaf0', '#198754'],
+        data: statusItems.map((item) => item.count),
+        backgroundColor: statusItems.map((item) => item.color),
+        borderColor: CARD_BG,
+        borderWidth: 2,
       },
     ],
   };
 
   return (
-    <div>
-      <div className="mb-4">
-        <h1 className="h3 mb-1">Analytics & Certifications</h1>
-        <p className="text-muted mb-0">
-          Metrics scoped to {user?.fullName}&apos;s certified technical categories.
-        </p>
-      </div>
+    <>
+      <PageHeader
+        eyebrow="Administration"
+        title="Analytics & Certifications"
+        subtitle="Metrics scoped to your certified technical categories."
+        actions={
+          <Link
+            to="/admin"
+            className="btn btn-outline-secondary d-inline-flex align-items-center justify-content-center gap-2"
+          >
+            <ArrowLeftIcon size={15} />
+            <span>Back to Admin Board</span>
+          </Link>
+        }
+      />
 
-      <Card className="shadow-sm border mb-4">
+      <Row className="g-3 mb-4">
+        <Col xs={6} lg={3}>
+          <StatCard
+            label="Total Certified"
+            value={data.totalTickets}
+            accentClass="kpi-accent-neutral"
+            icon={<TicketIcon size={16} />}
+          />
+        </Col>
+        <Col xs={6} lg={3}>
+          <StatCard
+            label="Open"
+            value={openCount}
+            accentClass="kpi-accent-primary"
+            tone="text-primary"
+            icon={<ClockIcon size={16} />}
+          />
+        </Col>
+        <Col xs={6} lg={3}>
+          <StatCard
+            label="In Progress"
+            value={inProgressCount}
+            accentClass="kpi-accent-info"
+            tone="text-info"
+            icon={<ClockIcon size={16} />}
+          />
+        </Col>
+        <Col xs={6} lg={3}>
+          <StatCard
+            label="Resolved"
+            value={resolvedCount}
+            accentClass="kpi-accent-success"
+            tone="text-success"
+            icon={<CheckCircleIcon size={16} />}
+          />
+        </Col>
+      </Row>
+
+      <Card className="mb-4">
+        <Card.Header className="py-3">
+          <h2 className="h6 mb-0 text-body-emphasis">Active Administrator Certifications</h2>
+        </Card.Header>
         <Card.Body>
-          <h2 className="h6 mb-3">Active Administrator Certifications</h2>
           {data.certifications.length === 0 ? (
-            <p className="text-muted mb-0">No active certifications assigned to this account.</p>
+            <p className="text-body-secondary mb-0">
+              No active certifications assigned to this account.
+            </p>
           ) : (
-            <div className="d-flex flex-wrap gap-2">
+            <Row className="g-3">
               {data.certifications.map((cert) => (
-                <Badge key={cert.id} bg="dark" className="py-2 px-3 fw-normal">
-                  {cert.name} (Certified {new Date(cert.certifiedAt).toLocaleDateString()})
-                </Badge>
+                <Col key={cert.id} xs={12} sm={6} lg={3}>
+                  <div className="border rounded p-3 h-100 bg-body-tertiary">
+                    <div className="d-flex align-items-center gap-2 text-primary mb-1">
+                      <ShieldIcon size={16} />
+                      <span className="fw-semibold text-body-emphasis">{cert.name}</span>
+                    </div>
+                    <div className="small text-body-secondary tabular-nums">
+                      Certified {new Date(cert.certifiedAt).toLocaleDateString()}
+                    </div>
+                  </div>
+                </Col>
               ))}
-            </div>
+            </Row>
           )}
         </Card.Body>
       </Card>
 
-      <Row className="g-3 mb-4">
-        <Col sm={6} lg={3}>
-          <Card className="shadow-sm border">
-            <Card.Body>
-              <div className="text-muted small">Total Certified Tickets</div>
-              <div className="h3 mb-0 mt-1">{data.totalTickets}</div>
-            </Card.Body>
-          </Card>
-        </Col>
-        <Col sm={6} lg={3}>
-          <Card className="shadow-sm border">
-            <Card.Body>
-              <div className="text-muted small">Open</div>
-              <div className="h3 mb-0 mt-1 text-primary">{openCount}</div>
-            </Card.Body>
-          </Card>
-        </Col>
-        <Col sm={6} lg={3}>
-          <Card className="shadow-sm border">
-            <Card.Body>
-              <div className="text-muted small">In Progress</div>
-              <div className="h3 mb-0 mt-1 text-info">{inProgressCount}</div>
-            </Card.Body>
-          </Card>
-        </Col>
-        <Col sm={6} lg={3}>
-          <Card className="shadow-sm border">
-            <Card.Body>
-              <div className="text-muted small">Resolved</div>
-              <div className="h3 mb-0 mt-1 text-success">{resolvedCount}</div>
-            </Card.Body>
-          </Card>
-        </Col>
-      </Row>
-
       <Row className="g-4">
-        <Col lg={4}>
-          <Card className="shadow-sm border h-100">
-            <Card.Header className="bg-white">
-              <h2 className="h6 mb-0">Distribution by Category</h2>
+        <Col xs={12}>
+          <Card>
+            <Card.Header className="py-3">
+              <h2 className="h6 mb-0 text-body-emphasis">Distribution by Category</h2>
             </Card.Header>
             <Card.Body>
               {data.byCategory.length === 0 ? (
-                <div className="text-muted text-center py-4">No certified categories.</div>
+                <div className="text-body-secondary text-center py-4">No certified categories.</div>
               ) : (
-                <Bar
-                  data={categoryChartData}
-                  options={{
-                    responsive: true,
-                    plugins: { legend: { display: false } },
-                    scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
-                  }}
-                />
+                <div className="chart-bar-wrap">
+                  <Bar
+                    data={categoryChartData}
+                    options={{
+                      responsive: true,
+                      maintainAspectRatio: false,
+                      plugins: { legend: { display: false } },
+                      scales: {
+                        x: { grid: { display: false } },
+                        y: { beginAtZero: true, ticks: { precision: 0 } },
+                      },
+                    }}
+                  />
+                </div>
               )}
             </Card.Body>
           </Card>
         </Col>
 
-        <Col lg={4}>
-          <Card className="shadow-sm border h-100">
-            <Card.Header className="bg-white">
-              <h2 className="h6 mb-0">Distribution by Priority</h2>
+        <Col lg={6}>
+          <Card className="h-100">
+            <Card.Header className="py-3">
+              <h2 className="h6 mb-0 text-body-emphasis">Distribution by Priority</h2>
             </Card.Header>
-            <Card.Body className="d-flex justify-content-center align-items-center">
-              <div style={{ maxWidth: '260px', width: '100%' }}>
-                <Doughnut data={priorityChartData} />
+            <Card.Body className="d-flex flex-column flex-sm-row align-items-center gap-4">
+              <div className="chart-doughnut-wrap">
+                <Doughnut data={priorityChartData} options={doughnutOptions} />
               </div>
+              <BreakdownList items={priorityItems} total={data.totalTickets} />
             </Card.Body>
           </Card>
         </Col>
 
-        <Col lg={4}>
-          <Card className="shadow-sm border h-100">
-            <Card.Header className="bg-white">
-              <h2 className="h6 mb-0">Distribution by Status</h2>
+        <Col lg={6}>
+          <Card className="h-100">
+            <Card.Header className="py-3">
+              <h2 className="h6 mb-0 text-body-emphasis">Distribution by Status</h2>
             </Card.Header>
-            <Card.Body className="d-flex justify-content-center align-items-center">
-              <div style={{ maxWidth: '260px', width: '100%' }}>
-                <Doughnut data={statusChartData} />
+            <Card.Body className="d-flex flex-column flex-sm-row align-items-center gap-4">
+              <div className="chart-doughnut-wrap">
+                <Doughnut data={statusChartData} options={doughnutOptions} />
               </div>
+              <BreakdownList items={statusItems} total={data.totalTickets} />
             </Card.Body>
           </Card>
         </Col>
       </Row>
-    </div>
+    </>
   );
 }

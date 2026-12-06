@@ -1,62 +1,45 @@
-import { Badge } from 'react-bootstrap';
 import { Role, TicketPriority, TicketStatus } from '../types/api';
 
-export function PriorityBadge({ priority }: { priority: TicketPriority }) {
-  switch (priority) {
-    case 'CRITICAL':
-      return <Badge bg="danger">CRITICAL</Badge>;
-    case 'MEDIUM':
-      return (
-        <Badge bg="warning" text="dark">
-          MEDIUM
-        </Badge>
-      );
-    default:
-      return <Badge bg="secondary">LOW</Badge>;
-  }
+type Tone = 'primary' | 'info' | 'success' | 'danger' | 'warning' | 'secondary';
+
+function toneClass(tone: Tone): string {
+  return `badge bg-${tone}-subtle text-${tone}-emphasis border border-${tone}-subtle`;
 }
 
-export function StatusBadge({
-  status,
-  testId,
-}: {
-  status: TicketStatus;
-  testId?: string;
-}) {
-  switch (status) {
-    case 'OPEN':
-      return (
-        <Badge bg="primary" data-testid={testId}>
-          Open
-        </Badge>
-      );
-    case 'IN_PROGRESS':
-      return (
-        <Badge bg="info" text="dark" data-testid={testId}>
-          In Progress
-        </Badge>
-      );
-    case 'RESOLVED':
-      return (
-        <Badge bg="success" data-testid={testId}>
-          Resolved
-        </Badge>
-      );
-  }
+const priorityTone: Record<TicketPriority, Tone> = {
+  CRITICAL: 'danger',
+  MEDIUM: 'warning',
+  LOW: 'secondary',
+};
+
+const statusTone: Record<TicketStatus, Tone> = {
+  OPEN: 'primary',
+  IN_PROGRESS: 'info',
+  RESOLVED: 'success',
+};
+
+const statusLabels: Record<TicketStatus, string> = {
+  OPEN: 'Open',
+  IN_PROGRESS: 'In Progress',
+  RESOLVED: 'Resolved',
+};
+
+export function PriorityBadge({ priority }: { priority: TicketPriority }) {
+  return <span className={toneClass(priorityTone[priority])}>{priority}</span>;
+}
+
+export function StatusBadge({ status, testId }: { status: TicketStatus; testId?: string }) {
+  return (
+    <span className={toneClass(statusTone[status])} data-testid={testId}>
+      {statusLabels[status]}
+    </span>
+  );
 }
 
 export function CategoryBadge({ name }: { name: string }) {
-  return (
-    <Badge bg="light" text="dark" className="border">
-      {name}
-    </Badge>
-  );
+  return <span className="badge border text-body-secondary fw-medium">{name}</span>;
 }
 
 export function RoleBadge({ role }: { role: Role }) {
-  return (
-    <Badge bg={role === 'ADMIN' ? 'info' : 'secondary'} text={role === 'ADMIN' ? 'dark' : undefined}>
-      {role}
-    </Badge>
-  );
+  return <span className={toneClass(role === 'ADMIN' ? 'primary' : 'secondary')}>{role}</span>;
 }
