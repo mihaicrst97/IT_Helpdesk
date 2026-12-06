@@ -117,35 +117,35 @@ export function DashboardPage() {
       />
 
       <Card>
-        <Card.Header className="py-3">
-          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <div className="status-tabs" role="tablist" aria-label="Filter by status">
-              {STATUS_TABS.map((tab) => (
-                <button
-                  key={tab.label}
-                  type="button"
-                  role="tab"
-                  aria-selected={status === tab.value}
-                  className={`status-tab${status === tab.value ? ' active' : ''}`}
-                  onClick={() => setStatus(tab.value)}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-            <Button
-              type="button"
-              variant="outline-secondary"
-              size="sm"
-              className="d-inline-flex align-items-center gap-1 flex-shrink-0"
-              disabled={tickets.length === 0}
-              onClick={handleExportCsv}
-            >
-              <DownloadIcon size={14} />
-              <span>Export CSV</span>
-            </Button>
+        <div className="workspace-toolbar-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div className="status-tabs" role="tablist" aria-label="Filter by status">
+            {STATUS_TABS.map((tab) => (
+              <button
+                key={tab.label}
+                type="button"
+                role="tab"
+                aria-selected={status === tab.value}
+                className={`status-tab${status === tab.value ? ' active' : ''}`}
+                onClick={() => setStatus(tab.value)}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
+          <Button
+            type="button"
+            variant="outline-secondary"
+            size="sm"
+            className="d-inline-flex align-items-center gap-1 flex-shrink-0"
+            disabled={tickets.length === 0}
+            onClick={handleExportCsv}
+          >
+            <DownloadIcon size={14} />
+            <span>Export CSV</span>
+          </Button>
+        </div>
 
+        <div className="workspace-toolbar-filters">
           <Row className="g-2 align-items-end">
             <Col xs={12} md={4}>
               <div className="d-flex gap-2">
@@ -248,7 +248,7 @@ export function DashboardPage() {
               </div>
             </Col>
           </Row>
-        </Card.Header>
+        </div>
 
         <Card.Body className="p-0">
           {ticketsQuery.isLoading ? (
@@ -303,7 +303,7 @@ export function DashboardPage() {
                         <td className="ps-3">
                           <Link
                             to={`/tickets/${ticket.id}`}
-                            className="text-decoration-none fw-medium d-inline-block mb-1"
+                            className="ticket-title-link d-inline-block mb-1"
                           >
                             {ticket.title}
                           </Link>
@@ -359,7 +359,7 @@ export function DashboardPage() {
                     </div>
                     <Link
                       to={`/tickets/${ticket.id}`}
-                      className="text-decoration-none fw-semibold d-block mb-1 text-break"
+                      className="ticket-title-link d-block mb-1 text-break"
                     >
                       {ticket.title}
                     </Link>

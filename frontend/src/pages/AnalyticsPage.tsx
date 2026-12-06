@@ -29,11 +29,11 @@ import { useDocumentTitle } from '../utils/useDocumentTitle';
 ChartJS.register(ArcElement, BarElement, CategoryScale, LinearScale, Tooltip, Legend);
 ChartJS.defaults.font.family =
   "'Plus Jakarta Sans Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
-ChartJS.defaults.color = 'rgba(213, 221, 232, 0.62)';
-ChartJS.defaults.borderColor = '#253346';
+ChartJS.defaults.color = '#7f91a8';
+ChartJS.defaults.borderColor = '#1e2c40';
 ChartJS.defaults.animation = false;
 
-const CARD_BG = '#141e2b';
+const CARD_BG = '#111a28';
 const ACCENT = '#4fa3e0';
 const PRIORITY_COLORS = ['#6c7a8c', '#e0a43a', '#e05a5a'];
 const STATUS_COLORS = [ACCENT, '#3cc4d8', '#4cae7a'];
@@ -269,7 +269,7 @@ export function AnalyticsPage() {
             <Row className="g-3">
               {data.certifications.map((cert) => (
                 <Col key={cert.id} xs={12} sm={6} lg={3}>
-                  <div className="border rounded p-3 h-100 bg-body-tertiary">
+                  <div className="cert-tile h-100">
                     <div className="d-flex align-items-center gap-2 text-primary mb-1">
                       <ShieldIcon size={16} />
                       <span className="fw-semibold text-body-emphasis">{cert.name}</span>
@@ -327,7 +327,7 @@ export function AnalyticsPage() {
                     {resolutionRate}%
                   </span>
                 </div>
-                <ProgressBar style={{ height: '10px', backgroundColor: '#1a2535' }}>
+                <ProgressBar style={{ height: '10px', backgroundColor: '#0b111b' }}>
                   <ProgressBar variant="success" now={resolvedPct} key="resolved" />
                   <ProgressBar variant="info" now={inProgressPct} key="in-progress" />
                   <ProgressBar variant="primary" now={openPct} key="open" />

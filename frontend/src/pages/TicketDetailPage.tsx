@@ -370,35 +370,39 @@ export function TicketDetailPage() {
             <Card.Header className="py-3">
               <h2 className="h6 mb-0 text-body-emphasis">Details</h2>
             </Card.Header>
-            <Card.Body>
-              <dl className="mb-0 small">
-                <dt className="text-body-secondary fw-normal d-flex align-items-center gap-1 mb-1">
+            <Card.Body className="small">
+              <div className="detail-row">
+                <div className="text-body-secondary d-flex align-items-center gap-1">
                   <UserIcon size={14} />
                   <span>Reporter</span>
-                </dt>
-                <dd className="mb-3">
-                  <div className="text-body-emphasis fw-medium">{ticket.author.fullName}</div>
-                  <div className="text-body-secondary text-break">{ticket.author.email}</div>
-                </dd>
+                </div>
+                <div className="text-body-emphasis fw-medium">{ticket.author.fullName}</div>
+                <div className="text-body-secondary text-break">{ticket.author.email}</div>
+              </div>
 
-                <dt className="text-body-secondary fw-normal mb-1">Assigned Admin</dt>
-                <dd className="mb-3 text-body-emphasis">
+              <div className="detail-row">
+                <div className="text-body-secondary">Assigned Admin</div>
+                <div className="text-body-emphasis">
                   {ticket.assignedAdmin ? ticket.assignedAdmin.fullName : 'Unassigned'}
-                </dd>
+                </div>
+              </div>
 
-                <dt className="text-body-secondary fw-normal d-flex align-items-center gap-1 mb-1">
+              <div className="detail-row">
+                <div className="text-body-secondary d-flex align-items-center gap-1">
                   <ClockIcon size={14} />
                   <span>Created</span>
-                </dt>
-                <dd className="mb-3 text-body-emphasis tabular-nums">
+                </div>
+                <div className="text-body-emphasis tabular-nums">
                   {new Date(ticket.createdAt).toLocaleString()}
-                </dd>
+                </div>
+              </div>
 
-                <dt className="text-body-secondary fw-normal mb-1">Last Updated</dt>
-                <dd className="mb-0 text-body-emphasis tabular-nums">
+              <div className="detail-row">
+                <div className="text-body-secondary">Last Updated</div>
+                <div className="text-body-emphasis tabular-nums">
                   {new Date(ticket.updatedAt).toLocaleString()}
-                </dd>
-              </dl>
+                </div>
+              </div>
             </Card.Body>
           </Card>
         </Col>

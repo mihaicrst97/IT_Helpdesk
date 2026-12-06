@@ -231,39 +231,45 @@ export function CreateTicketPage() {
               <h2 className="h6 mb-0 text-body-emphasis">Submission Guidelines</h2>
             </Card.Header>
             <Card.Body className="small">
-              <div className="mb-4">
+              <div className="mb-3">
                 <div
                   className="text-uppercase text-body-secondary fw-semibold mb-2"
-                  style={{ fontSize: '0.72rem' }}
+                  style={{ fontSize: '0.7rem', letterSpacing: '0.06em' }}
                 >
                   Priority Levels
                 </div>
-                <div className="d-flex flex-column gap-2">
-                  <div className="d-flex align-items-start gap-2">
-                    <PriorityBadge priority="LOW" />
-                    <span className="text-body-secondary">
+                <div>
+                  <div className="guideline-item">
+                    <div className="mb-1">
+                      <PriorityBadge priority="LOW" />
+                    </div>
+                    <div className="text-body-secondary">
                       Minor inconvenience or general question with an available workaround.
-                    </span>
+                    </div>
                   </div>
-                  <div className="d-flex align-items-start gap-2">
-                    <PriorityBadge priority="MEDIUM" />
-                    <span className="text-body-secondary">
+                  <div className="guideline-item">
+                    <div className="mb-1">
+                      <PriorityBadge priority="MEDIUM" />
+                    </div>
+                    <div className="text-body-secondary">
                       Degraded tool, license request, or intermittent device issue.
-                    </span>
+                    </div>
                   </div>
-                  <div className="d-flex align-items-start gap-2">
-                    <PriorityBadge priority="CRITICAL" />
-                    <span className="text-body-secondary">
+                  <div className="guideline-item">
+                    <div className="mb-1">
+                      <PriorityBadge priority="CRITICAL" />
+                    </div>
+                    <div className="text-body-secondary">
                       Workstation outage, network loss, or blocker affecting production work.
-                    </span>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <div>
+              <div className="recessed-well">
                 <div
                   className="text-uppercase text-body-secondary fw-semibold mb-2"
-                  style={{ fontSize: '0.72rem' }}
+                  style={{ fontSize: '0.7rem', letterSpacing: '0.06em' }}
                 >
                   Helpful Details
                 </div>

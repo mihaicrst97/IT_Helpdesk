@@ -14,7 +14,7 @@ export function PageHeader({
   children?: ReactNode;
 }) {
   return (
-    <div className="d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-start gap-3 mb-4">
+    <div className="page-header-bar d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-start gap-3">
       <div className="min-w-0">
         {eyebrow && (
           <div
@@ -28,7 +28,7 @@ export function PageHeader({
         {subtitle && <p className="text-body-secondary small mb-0">{subtitle}</p>}
         {children}
       </div>
-      {actions && <div className="d-grid d-sm-flex gap-2 flex-shrink-0">{actions}</div>}
+      {actions && <div className="d-flex flex-wrap gap-2 flex-shrink-0">{actions}</div>}
     </div>
   );
 }
