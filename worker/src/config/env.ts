@@ -14,7 +14,14 @@ const envSchema = z.object({
   DISCORD_WEBHOOK_SW: z.string().default(''),
   DISCORD_WEBHOOK_LIC: z.string().default(''),
   DISCORD_WEBHOOK_NET: z.string().default(''),
+  DISCORD_BOT_TOKEN: z.string().default(''),
+  DISCORD_CHANNEL_HW: z.string().default(''),
+  DISCORD_CHANNEL_SW: z.string().default(''),
+  DISCORD_CHANNEL_LIC: z.string().default(''),
+  DISCORD_CHANNEL_NET: z.string().default(''),
   APP_URL: z.string().url().default('http://localhost:5173'),
+  BACKEND_INTERNAL_URL: z.string().url().default('http://localhost:3000'),
+  INTERNAL_API_KEY: z.string().min(16).default('dev_internal_api_key_for_worker_sync_32chars'),
   RETRY_DELAY_MS: z.coerce.number().int().min(500).default(5000),
 });
 

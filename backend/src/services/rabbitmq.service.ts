@@ -12,6 +12,22 @@ export interface TicketCreatedEvent {
   createdAt: string;
 }
 
+export interface TicketStatusUpdatedEvent {
+  ticketId: string;
+  title: string;
+  description?: string;
+  priority: string;
+  status: string;
+  previousStatus: string;
+  category: string;
+  authorName?: string;
+  authorEmail: string;
+  updatedByName: string;
+  updatedByEmail: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 type AmqpConnection = Awaited<ReturnType<typeof amqp.connect>>;
 
 let connection: AmqpConnection | null = null;
@@ -80,12 +96,9 @@ export async function connectRabbitMQ(maxRetries = 10, retryDelayMs = 2000): Pro
   }
 }
 
-export function publishTicketCreated(event: TicketCreatedEvent): void {
-  const routingKey = `ticket.created.${event.category.toLowerCase()}`;
+function publishEvent(routingKey: string, ticketId: string, event: unknown): void {
   if (!channel) {
-    console.warn(
-      `RabbitMQ channel unavailable; skipping event publish for ticket ${event.ticketId}`,
-    );
+    console.warn(`RabbitMQ channel unavailable; skipping event publish for ticket ${ticketId}`);
     void connectRabbitMQ(3, 2000);
     return;
   }
@@ -99,6 +112,16 @@ export function publishTicketCreated(event: TicketCreatedEvent): void {
   } catch (error: unknown) {
     console.error(`Failed to publish RabbitMQ event ${routingKey}:`, error);
   }
+}
+
+export function publishTicketCreated(event: TicketCreatedEvent): void {
+  const routingKey = `ticket.created.${event.category.toLowerCase()}`;
+  publishEvent(routingKey, event.ticketId, event);
+}
+
+export function publishTicketStatusUpdated(event: TicketStatusUpdatedEvent): void {
+  const routingKey = `ticket.status.updated.${event.category.toLowerCase()}`;
+  publishEvent(routingKey, event.ticketId, event);
 }
 
 export async function closeRabbitMQ(): Promise<void> {

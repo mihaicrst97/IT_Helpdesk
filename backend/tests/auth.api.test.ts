@@ -33,6 +33,7 @@ const mockPrisma = {
 jest.mock('../src/config/prisma', () => ({ prisma: mockPrisma }));
 jest.mock('../src/services/rabbitmq.service', () => ({
   publishTicketCreated: jest.fn(),
+  publishTicketStatusUpdated: jest.fn(),
   connectRabbitMQ: jest.fn(),
   closeRabbitMQ: jest.fn(),
 }));

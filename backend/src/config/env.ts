@@ -14,6 +14,7 @@ const envSchema = z.object({
   CORS_ORIGIN: z.string().min(1).default('http://localhost:5173'),
   RABBITMQ_URL: z.string().min(1, 'RABBITMQ_URL is required'),
   RABBITMQ_EXCHANGE: z.string().min(1).default('helpdesk_topic_exchange'),
+  INTERNAL_API_KEY: z.string().min(16).default('dev_internal_api_key_for_worker_sync_32chars'),
 });
 
 const parsed = envSchema.safeParse(process.env);

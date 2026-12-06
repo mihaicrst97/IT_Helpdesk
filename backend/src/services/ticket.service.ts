@@ -2,7 +2,7 @@ import { Prisma, Role, TicketPriority, TicketStatus } from '@prisma/client';
 import { prisma } from '../config/prisma';
 import { AuthenticatedUser, CertificationSummary } from '../types/auth';
 import { AppError } from '../types/errors';
-import { publishTicketCreated } from './rabbitmq.service';
+import { publishTicketCreated, publishTicketStatusUpdated } from './rabbitmq.service';
 
 interface CreateTicketInput {
   title: string;
@@ -262,7 +262,7 @@ export async function updateTicketStatus(
 ) {
   const ticket = await prisma.ticket.findUnique({
     where: { id: ticketId },
-    select: { id: true, categoryId: true },
+    select: { id: true, categoryId: true, status: true },
   });
 
   if (!ticket) {
@@ -283,12 +283,62 @@ export async function updateTicketStatus(
     throw new AppError('You are not certified for this ticket category', 403);
   }
 
-  return prisma.ticket.update({
+  const updated = await prisma.ticket.update({
     where: { id: ticketId },
     data: {
       status,
       assignedAdminId: adminId,
     },
+    include: ticketSummaryInclude,
+  });
+
+  publishTicketStatusUpdated({
+    ticketId: updated.id,
+    title: updated.title,
+    description: updated.description,
+    priority: updated.priority,
+    status: updated.status,
+    previousStatus: ticket.status,
+    category: updated.category.name,
+    authorName: updated.author.fullName,
+    authorEmail: updated.author.email,
+    updatedByName: updated.assignedAdmin?.fullName ?? 'IT Administrator',
+    updatedByEmail: updated.assignedAdmin?.email ?? '',
+    createdAt: updated.createdAt.toISOString(),
+    updatedAt: updated.updatedAt.toISOString(),
+  });
+
+  return updated;
+}
+
+export async function updateTicketStatusInternal(
+  ticketId: string,
+  input: { status: TicketStatus; expectedCategory?: string },
+) {
+  const ticket = await prisma.ticket.findUnique({
+    where: { id: ticketId },
+    select: {
+      id: true,
+      category: {
+        select: { name: true },
+      },
+    },
+  });
+
+  if (!ticket) {
+    throw new AppError('Ticket not found', 404);
+  }
+
+  if (
+    input.expectedCategory &&
+    ticket.category.name.toUpperCase() !== input.expectedCategory.toUpperCase()
+  ) {
+    throw new AppError('Channel category does not match ticket category', 403);
+  }
+
+  return prisma.ticket.update({
+    where: { id: ticketId },
+    data: { status: input.status },
     include: ticketSummaryInclude,
   });
 }

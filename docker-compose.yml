@@ -60,6 +60,7 @@ services:
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq-broker:5672
       RABBITMQ_EXCHANGE: ${RABBITMQ_EXCHANGE:-helpdesk_topic_exchange}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-dev_internal_api_key_for_worker_sync_32chars}
     ports:
       - "${PORT:-3000}:3000"
     healthcheck:
@@ -89,6 +90,13 @@ services:
       DISCORD_WEBHOOK_LIC: ${DISCORD_WEBHOOK_LIC:-}
       DISCORD_WEBHOOK_NET: ${DISCORD_WEBHOOK_NET:-}
       APP_URL: ${CORS_ORIGIN:-http://localhost:5173}
+      BACKEND_INTERNAL_URL: http://backend-api:3000
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-dev_internal_api_key_for_worker_sync_32chars}
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
+      DISCORD_CHANNEL_HW: ${DISCORD_CHANNEL_HW:-}
+      DISCORD_CHANNEL_SW: ${DISCORD_CHANNEL_SW:-}
+      DISCORD_CHANNEL_LIC: ${DISCORD_CHANNEL_LIC:-}
+      DISCORD_CHANNEL_NET: ${DISCORD_CHANNEL_NET:-}
     networks:
       - helpdesk-net
 

@@ -9,6 +9,7 @@ import { adminRouter } from './routes/admin.routes';
 import { authRouter } from './routes/auth.routes';
 import { categoryRouter } from './routes/category.routes';
 import { healthRouter } from './routes/health.routes';
+import { internalRouter } from './routes/internal.routes';
 import { ticketRouter } from './routes/ticket.routes';
 
 export const app = express();
@@ -27,6 +28,7 @@ app.use('/api/auth', authRouter);
 app.use('/api/categories', categoryRouter);
 app.use('/api/tickets', ticketRouter);
 app.use('/api/admin', adminRouter);
+app.use('/api/internal', internalRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

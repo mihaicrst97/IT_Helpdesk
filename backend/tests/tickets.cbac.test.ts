@@ -32,13 +32,14 @@ const mockPrisma = {
 jest.mock('../src/config/prisma', () => ({ prisma: mockPrisma }));
 jest.mock('../src/services/rabbitmq.service', () => ({
   publishTicketCreated: jest.fn(),
+  publishTicketStatusUpdated: jest.fn(),
   connectRabbitMQ: jest.fn(),
   closeRabbitMQ: jest.fn(),
 }));
 
 import { app } from '../src/app';
 import { env } from '../src/config/env';
-import { publishTicketCreated } from '../src/services/rabbitmq.service';
+import { publishTicketCreated, publishTicketStatusUpdated } from '../src/services/rabbitmq.service';
 
 const USER_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const OTHER_USER_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
@@ -290,12 +291,19 @@ describe('Tickets, Comments & Strict CBAC API', () => {
       mockPrisma.ticket.findUnique.mockResolvedValueOnce({
         id: TICKET_HW_ID,
         categoryId: CAT_HW_ID,
+        status: TicketStatus.OPEN,
       });
       mockPrisma.adminCertification.findUnique.mockResolvedValueOnce({ categoryId: CAT_HW_ID });
       mockPrisma.ticket.update.mockResolvedValueOnce({
         ...hwTicketRecord,
         status: TicketStatus.RESOLVED,
         assignedAdminId: ADMIN_HW_ID,
+        assignedAdmin: {
+          id: ADMIN_HW_ID,
+          email: 'admin.hw@helpdesk.local',
+          fullName: 'Jordan Hardware Admin',
+          role: Role.ADMIN,
+        },
       });
       const certifiedRes = await request(app)
         .patch(`/api/tickets/${TICKET_HW_ID}/status`)
@@ -303,6 +311,7 @@ describe('Tickets, Comments & Strict CBAC API', () => {
         .send({ status: TicketStatus.RESOLVED });
       expect(certifiedRes.status).toBe(200);
       expect(certifiedRes.body.ticket.status).toBe(TicketStatus.RESOLVED);
+      expect(publishTicketStatusUpdated).toHaveBeenCalledTimes(1);
       expect(mockPrisma.ticket.update).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: TICKET_HW_ID },
@@ -399,6 +408,72 @@ describe('Tickets, Comments & Strict CBAC API', () => {
         { status: TicketStatus.IN_PROGRESS, count: 0 },
         { status: TicketStatus.RESOLVED, count: 2 },
       ]);
+    });
+  });
+
+  describe('PATCH /api/internal/tickets/:id/status', () => {
+    it('rejects requests without a valid x-internal-api-key', async () => {
+      const missingRes = await request(app)
+        .patch(`/api/internal/tickets/${TICKET_HW_ID}/status`)
+        .send({ status: TicketStatus.IN_PROGRESS });
+      expect(missingRes.status).toBe(401);
+
+      const wrongRes = await request(app)
+        .patch(`/api/internal/tickets/${TICKET_HW_ID}/status`)
+        .set('x-internal-api-key', 'wrong-key')
+        .send({ status: TicketStatus.IN_PROGRESS });
+      expect(wrongRes.status).toBe(401);
+    });
+
+    it('enforces category isolation and updates status on valid internal sync', async () => {
+      mockPrisma.ticket.findUnique.mockResolvedValueOnce(null);
+      const notFoundRes = await request(app)
+        .patch(`/api/internal/tickets/${TICKET_HW_ID}/status`)
+        .set('x-internal-api-key', env.INTERNAL_API_KEY)
+        .send({ status: TicketStatus.IN_PROGRESS, expectedCategory: 'HARDWARE' });
+      expect(notFoundRes.status).toBe(404);
+
+      mockPrisma.ticket.findUnique.mockResolvedValueOnce({
+        id: TICKET_HW_ID,
+        category: { name: 'HARDWARE' },
+      });
+      const mismatchRes = await request(app)
+        .patch(`/api/internal/tickets/${TICKET_HW_ID}/status`)
+        .set('x-internal-api-key', env.INTERNAL_API_KEY)
+        .send({ status: TicketStatus.IN_PROGRESS, expectedCategory: 'LICENSES' });
+      expect(mismatchRes.status).toBe(403);
+
+      mockPrisma.ticket.findUnique.mockResolvedValueOnce({
+        id: TICKET_HW_ID,
+        category: { name: 'HARDWARE' },
+      });
+      mockPrisma.ticket.update.mockResolvedValueOnce({
+        id: TICKET_HW_ID,
+        title: 'Monitor dead on desk',
+        description: 'No power.',
+        status: TicketStatus.IN_PROGRESS,
+        priority: TicketPriority.CRITICAL,
+        categoryId: CAT_HW_ID,
+        authorId: USER_ID,
+        assignedAdminId: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        category: { id: CAT_HW_ID, name: 'HARDWARE' },
+        author: {
+          id: USER_ID,
+          email: 'user@helpdesk.local',
+          fullName: 'Alex Employee',
+          role: Role.USER,
+        },
+        assignedAdmin: null,
+      });
+      const okRes = await request(app)
+        .patch(`/api/internal/tickets/${TICKET_HW_ID}/status`)
+        .set('x-internal-api-key', env.INTERNAL_API_KEY)
+        .send({ status: TicketStatus.IN_PROGRESS, expectedCategory: 'HARDWARE' });
+      expect(okRes.status).toBe(200);
+      expect(okRes.body.ticket.status).toBe(TicketStatus.IN_PROGRESS);
+      expect(publishTicketStatusUpdated).not.toHaveBeenCalled();
     });
   });
 });

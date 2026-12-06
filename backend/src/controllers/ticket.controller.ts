@@ -43,6 +43,11 @@ const updateStatusSchema = z.object({
   status: z.nativeEnum(TicketStatus),
 });
 
+const updateInternalStatusSchema = z.object({
+  status: z.nativeEnum(TicketStatus),
+  expectedCategory: z.string().trim().min(1).optional(),
+});
+
 const createCommentSchema = z.object({
   content: z
     .string()
@@ -136,6 +141,21 @@ export async function updateTicketStatusHandler(
     const { id } = ticketIdParamSchema.parse(req.params);
     const { status } = updateStatusSchema.parse(req.body);
     const ticket = await ticketService.updateTicketStatus(id, req.user.id, status);
+    res.status(200).json({ ticket });
+  } catch (error: unknown) {
+    next(error);
+  }
+}
+
+export async function updateTicketStatusInternalHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const { id } = ticketIdParamSchema.parse(req.params);
+    const payload = updateInternalStatusSchema.parse(req.body);
+    const ticket = await ticketService.updateTicketStatusInternal(id, payload);
     res.status(200).json({ ticket });
   } catch (error: unknown) {
     next(error);
