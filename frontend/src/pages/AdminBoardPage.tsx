@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, Button, Card, Col, Form, InputGroup, Row, Table } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { extractApiError } from '../api/client';
 import { fetchAdminTicketsApi, updateTicketStatusApi } from '../api/endpoints';
-import { ChartIcon, FilterIcon, RefreshIcon, SearchIcon } from '../components/Icons';
+import { ChartIcon, DownloadIcon, FilterIcon, RefreshIcon, SearchIcon } from '../components/Icons';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { PageHeader } from '../components/PageHeader';
 import { CategoryBadge, PriorityBadge, StatusBadge } from '../components/StatusBadges';
@@ -12,8 +12,11 @@ import { TablePagination } from '../components/TablePagination';
 import { useAuth } from '../context/useAuth';
 import { useToast } from '../context/useToast';
 import { TicketPriority, TicketStatus } from '../types/api';
+import { exportTicketsToCsv } from '../utils/csv';
 import { formatRelativeTime, formatStatusLabel } from '../utils/format';
 import { useDocumentTitle } from '../utils/useDocumentTitle';
+import { useSearchShortcut } from '../utils/useSearchShortcut';
+import { useTicketFilters } from '../utils/useTicketFilters';
 
 const STATUS_TABS: Array<{ value: TicketStatus | ''; label: string }> = [
   { value: '', label: 'All' },
@@ -28,20 +31,33 @@ export function AdminBoardPage() {
   const { user } = useAuth();
   const { showToast } = useToast();
   const queryClient = useQueryClient();
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  useSearchShortcut(searchInputRef);
 
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState<TicketStatus | ''>('');
-  const [priority, setPriority] = useState<TicketPriority | ''>('');
-  const [categoryId, setCategoryId] = useState('');
-  const [page, setPage] = useState(1);
+  const {
+    searchInput,
+    setSearchInput,
+    debouncedSearch,
+    status,
+    setStatus,
+    priority,
+    setPriority,
+    categoryId,
+    setCategoryId,
+    page,
+    setPage,
+    activeFilterCount,
+    hasFilters,
+    resetFilters,
+  } = useTicketFilters();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [statusError, setStatusError] = useState<string | null>(null);
 
   const ticketsQuery = useQuery({
-    queryKey: ['admin-tickets', { search, status, priority, categoryId, page }],
+    queryKey: ['admin-tickets', { search: debouncedSearch, status, priority, categoryId, page }],
     queryFn: () =>
       fetchAdminTicketsApi({
-        search,
+        search: debouncedSearch,
         status,
         priority,
         categoryId,
@@ -69,19 +85,17 @@ export function AdminBoardPage() {
     },
   });
 
-  function handleReset(): void {
-    setSearch('');
-    setStatus('');
-    setPriority('');
-    setCategoryId('');
-    setPage(1);
-  }
-
-  const activeFilterCount = [status, priority, categoryId].filter(Boolean).length;
-  const hasFilters = Boolean(search || activeFilterCount > 0);
   const certifications = user?.certifications ?? [];
   const tickets = ticketsQuery.data?.tickets ?? [];
   const pagination = ticketsQuery.data?.pagination;
+
+  function handleExportCsv(): void {
+    exportTicketsToCsv(tickets, 'admin-tickets');
+    showToast(
+      `Exported ${tickets.length} ticket${tickets.length === 1 ? '' : 's'} to CSV.`,
+      'primary',
+    );
+  }
 
   return (
     <>
@@ -125,22 +139,32 @@ export function AdminBoardPage() {
 
       <Card>
         <Card.Header className="py-3">
-          <div className="status-tabs mb-3" role="tablist" aria-label="Filter by status">
-            {STATUS_TABS.map((tab) => (
-              <button
-                key={tab.label}
-                type="button"
-                role="tab"
-                aria-selected={status === tab.value}
-                className={`status-tab${status === tab.value ? ' active' : ''}`}
-                onClick={() => {
-                  setStatus(tab.value);
-                  setPage(1);
-                }}
-              >
-                {tab.label}
-              </button>
-            ))}
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div className="status-tabs" role="tablist" aria-label="Filter by status">
+              {STATUS_TABS.map((tab) => (
+                <button
+                  key={tab.label}
+                  type="button"
+                  role="tab"
+                  aria-selected={status === tab.value}
+                  className={`status-tab${status === tab.value ? ' active' : ''}`}
+                  onClick={() => setStatus(tab.value)}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+            <Button
+              type="button"
+              variant="outline-secondary"
+              size="sm"
+              className="d-inline-flex align-items-center gap-1 flex-shrink-0"
+              disabled={tickets.length === 0}
+              onClick={handleExportCsv}
+            >
+              <DownloadIcon size={14} />
+              <span>Export CSV</span>
+            </Button>
           </div>
 
           <Row className="g-2 align-items-end">
@@ -154,14 +178,15 @@ export function AdminBoardPage() {
                         <SearchIcon size={15} />
                       </InputGroup.Text>
                       <Form.Control
+                        ref={searchInputRef}
                         type="text"
                         placeholder="Title or description"
-                        value={search}
-                        onChange={(e) => {
-                          setSearch(e.target.value);
-                          setPage(1);
-                        }}
+                        value={searchInput}
+                        onChange={(e) => setSearchInput(e.target.value)}
                       />
+                      <InputGroup.Text className="d-none d-md-flex">
+                        <kbd className="kbd-hint">/</kbd>
+                      </InputGroup.Text>
                     </InputGroup>
                   </Form.Group>
                 </div>
@@ -191,10 +216,7 @@ export function AdminBoardPage() {
                       <Form.Label className="small text-body-secondary mb-1">Status</Form.Label>
                       <Form.Select
                         value={status}
-                        onChange={(e) => {
-                          setStatus(e.target.value as TicketStatus | '');
-                          setPage(1);
-                        }}
+                        onChange={(e) => setStatus(e.target.value as TicketStatus | '')}
                       >
                         <option value="">All</option>
                         <option value="OPEN">Open</option>
@@ -208,10 +230,7 @@ export function AdminBoardPage() {
                       <Form.Label className="small text-body-secondary mb-1">Priority</Form.Label>
                       <Form.Select
                         value={priority}
-                        onChange={(e) => {
-                          setPriority(e.target.value as TicketPriority | '');
-                          setPage(1);
-                        }}
+                        onChange={(e) => setPriority(e.target.value as TicketPriority | '')}
                       >
                         <option value="">All</option>
                         <option value="LOW">LOW</option>
@@ -225,10 +244,7 @@ export function AdminBoardPage() {
                       <Form.Label className="small text-body-secondary mb-1">Category</Form.Label>
                       <Form.Select
                         value={categoryId}
-                        onChange={(e) => {
-                          setCategoryId(e.target.value);
-                          setPage(1);
-                        }}
+                        onChange={(e) => setCategoryId(e.target.value)}
                       >
                         <option value="">All Certified</option>
                         {certifications.map((cert) => (
@@ -243,7 +259,7 @@ export function AdminBoardPage() {
                     <Button
                       variant="outline-secondary"
                       className="w-100"
-                      onClick={handleReset}
+                      onClick={resetFilters}
                       disabled={!hasFilters}
                     >
                       Reset

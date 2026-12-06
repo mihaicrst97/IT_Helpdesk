@@ -46,6 +46,7 @@ export function CreateTicketPage() {
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors },
   } = useForm<CreateTicketFormValues>({
     resolver: zodResolver(createTicketSchema),
@@ -56,6 +57,19 @@ export function CreateTicketPage() {
       description: '',
     },
   });
+
+  const titleLength = watch('title')?.length ?? 0;
+  const descriptionLength = watch('description')?.length ?? 0;
+
+  function counterClass(length: number, max: number): string {
+    if (length > max) {
+      return 'text-danger';
+    }
+    if (length >= Math.floor(max * 0.85)) {
+      return 'text-warning';
+    }
+    return 'text-body-secondary';
+  }
 
   const createMutation = useMutation({
     mutationFn: createTicketApi,
@@ -108,7 +122,12 @@ export function CreateTicketPage() {
 
               <Form onSubmit={handleSubmit(onSubmit)} noValidate>
                 <Form.Group className="mb-3" controlId="ticket-title">
-                  <Form.Label>Title</Form.Label>
+                  <div className="d-flex justify-content-between align-items-center mb-1">
+                    <Form.Label className="mb-0">Title</Form.Label>
+                    <span className={`small tabular-nums ${counterClass(titleLength, 150)}`}>
+                      {titleLength} / 150
+                    </span>
+                  </div>
                   <Form.Control
                     type="text"
                     placeholder="Brief summary of the issue"
@@ -164,7 +183,12 @@ export function CreateTicketPage() {
                 </Row>
 
                 <Form.Group className="mb-4" controlId="ticket-description">
-                  <Form.Label>Description</Form.Label>
+                  <div className="d-flex justify-content-between align-items-center mb-1">
+                    <Form.Label className="mb-0">Description</Form.Label>
+                    <span className={`small tabular-nums ${counterClass(descriptionLength, 5000)}`}>
+                      {descriptionLength} / 5000
+                    </span>
+                  </div>
                   <Form.Control
                     as="textarea"
                     rows={6}

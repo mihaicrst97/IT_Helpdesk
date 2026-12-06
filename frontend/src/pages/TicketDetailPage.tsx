@@ -57,10 +57,19 @@ export function TicketDetailPage() {
     register,
     handleSubmit,
     reset,
+    watch,
     formState: { errors },
   } = useForm<CommentFormValues>({
     resolver: zodResolver(commentSchema),
   });
+
+  const commentLength = watch('content')?.length ?? 0;
+  const commentCounterTone =
+    commentLength > 2000
+      ? 'text-danger'
+      : commentLength >= 1700
+        ? 'text-warning'
+        : 'text-body-secondary';
 
   const statusMutation = useMutation({
     mutationFn: (nextStatus: TicketStatus) => updateTicketStatusApi(id ?? '', nextStatus),
@@ -237,23 +246,42 @@ export function TicketDetailPage() {
             <Card.Footer className="p-3 p-sm-4">
               <Form onSubmit={handleSubmit(onCommentSubmit)} noValidate>
                 <Form.Group className="mb-3" controlId="ticket-comment-input">
-                  <Form.Label className="small fw-semibold">Add a Comment</Form.Label>
+                  <div className="d-flex justify-content-between align-items-center mb-1">
+                    <Form.Label className="small fw-semibold mb-0">Add a Comment</Form.Label>
+                    <span className={`small tabular-nums ${commentCounterTone}`}>
+                      {commentLength} / 2000
+                    </span>
+                  </div>
                   <Form.Control
                     as="textarea"
                     rows={3}
                     placeholder="Write a troubleshooting update or question"
                     isInvalid={Boolean(errors.content)}
+                    onKeyDown={(e) => {
+                      if (
+                        (e.ctrlKey || e.metaKey) &&
+                        e.key === 'Enter' &&
+                        !commentMutation.isPending
+                      ) {
+                        e.preventDefault();
+                        void handleSubmit(onCommentSubmit)();
+                      }
+                    }}
                     {...register('content')}
                   />
                   <Form.Control.Feedback type="invalid">
                     {errors.content?.message}
                   </Form.Control.Feedback>
                 </Form.Group>
-                <div className="d-grid d-sm-flex justify-content-sm-end">
+                <div className="d-flex flex-column-reverse flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-2">
+                  <span className="text-body-secondary small d-none d-md-inline">
+                    Press <kbd className="kbd-hint">Ctrl+Enter</kbd> to post
+                  </span>
                   <Button
                     type="submit"
                     variant="primary"
                     size="sm"
+                    className="ms-sm-auto"
                     disabled={commentMutation.isPending}
                   >
                     {commentMutation.isPending ? 'Posting...' : 'Post Comment'}

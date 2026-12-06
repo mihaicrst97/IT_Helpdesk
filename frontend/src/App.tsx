@@ -8,6 +8,7 @@ import { AdminBoardPage } from './pages/AdminBoardPage';
 import { CreateTicketPage } from './pages/CreateTicketPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
+import { NotFoundPage } from './pages/NotFoundPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { TicketDetailPage } from './pages/TicketDetailPage';
 
@@ -56,7 +57,7 @@ export function App() {
         </Route>
       </Route>
 
-      <Route path="*" element={<HomeRedirect />} />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }
