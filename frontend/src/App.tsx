@@ -1,15 +1,19 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { LoadingSpinner } from './components/LoadingSpinner';
 import { MainLayout } from './components/MainLayout';
 import { AdminRoute, GuestOnlyRoute, ProtectedRoute } from './components/RouteGuards';
 import { useAuth } from './context/useAuth';
 import { AdminBoardPage } from './pages/AdminBoardPage';
-import { AnalyticsPage } from './pages/AnalyticsPage';
 import { CreateTicketPage } from './pages/CreateTicketPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { TicketDetailPage } from './pages/TicketDetailPage';
+
+const AnalyticsPage = lazy(() =>
+  import('./pages/AnalyticsPage').then((module) => ({ default: module.AnalyticsPage })),
+);
 
 function HomeRedirect() {
   const { user, isLoading } = useAuth();
@@ -40,7 +44,14 @@ export function App() {
 
           <Route element={<AdminRoute />}>
             <Route path="/admin" element={<AdminBoardPage />} />
-            <Route path="/analytics" element={<AnalyticsPage />} />
+            <Route
+              path="/analytics"
+              element={
+                <Suspense fallback={<LoadingSpinner label="Loading analytics..." />}>
+                  <AnalyticsPage />
+                </Suspense>
+              }
+            />
           </Route>
         </Route>
       </Route>

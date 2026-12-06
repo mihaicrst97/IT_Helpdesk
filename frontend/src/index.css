@@ -328,6 +328,34 @@ body {
   border-bottom: 0;
 }
 
+.ticket-row-critical > td:first-child {
+  box-shadow: inset 3px 0 0 #d9534f;
+}
+
+.ticket-card-critical {
+  box-shadow: inset 3px 0 0 #d9534f;
+}
+
+.app-toast {
+  background-color: #141e2b;
+  border: 1px solid var(--bs-border-color);
+  border-left-width: 3px;
+  color: var(--bs-emphasis-color);
+  min-width: 240px;
+}
+
+.app-toast-primary {
+  border-left-color: #4fa3e0;
+}
+
+.app-toast-success {
+  border-left-color: #4cae7a;
+}
+
+.app-toast-danger {
+  border-left-color: #d9534f;
+}
+
 .ticket-card-excerpt {
   display: -webkit-box;
   -webkit-line-clamp: 2;

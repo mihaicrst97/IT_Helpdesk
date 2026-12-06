@@ -8,6 +8,7 @@ import { extractApiError } from '../api/client';
 import { registerApi } from '../api/endpoints';
 import { AuthCard } from '../components/AuthCard';
 import { useAuth } from '../context/useAuth';
+import { useDocumentTitle } from '../utils/useDocumentTitle';
 
 const registerSchema = z
   .object({
@@ -24,6 +25,8 @@ const registerSchema = z
 type RegisterFormValues = z.infer<typeof registerSchema>;
 
 export function RegisterPage() {
+  useDocumentTitle('Create Account');
+
   const { login } = useAuth();
   const navigate = useNavigate();
   const [serverError, setServerError] = useState<string | null>(null);

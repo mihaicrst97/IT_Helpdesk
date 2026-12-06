@@ -184,7 +184,7 @@ sequenceDiagram
 
 ## 7. Frontend SPA Prototype (React 18 + Bootstrap 5)
 
-The frontend uses a single shared `MainLayout` (`frontend/src/components/MainLayout.tsx`) with Bootstrap 5 dark mode (`data-bs-theme="dark"`), a dark slate-navy canvas (`#0e1520`), dark cards (`#141e2b`), a sticky left sidebar on desktop and offcanvas navigation drawer on mobile (`#0a1018`), a restrained bleu primary accent (`#4fa3e0`), split authentication panels, mobile stacked ticket cards, subtle semantic badges, and pagination.
+The frontend uses a single shared `MainLayout` (`frontend/src/components/MainLayout.tsx`) with Bootstrap 5 dark mode (`data-bs-theme="dark"`), self-hosted Fontsource typography (`Plus Jakarta Sans` and `JetBrains Mono`), a dark slate-navy canvas (`#0e1520`), dark cards (`#141e2b`), a sticky left sidebar on desktop and offcanvas navigation drawer on mobile (`#0a1018`), a restrained bleu primary accent (`#4fa3e0`), split authentication panels, mobile stacked ticket cards, subtle semantic badges, toast notifications, live polling/refresh for Discord status synchronization, route-level `/analytics` code-splitting, and pagination.
 
 | Route | Component | Access Guard | Key Capabilities |
 | :--- | :--- | :--- | :--- |

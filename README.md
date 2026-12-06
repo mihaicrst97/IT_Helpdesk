@@ -6,11 +6,11 @@ A containerized, event-driven IT Helpdesk & Incident Management web application 
 
 | Container | Technology Stack | Exposed Ports | Role |
 | :--- | :--- | :--- | :--- |
-| `frontend-spa` | React 18, Vite, TypeScript, Bootstrap 5, TanStack Query, Chart.js, Nginx | `5173 -> 80` | Serves the 6-view SPA and proxies `/api/*` requests to `backend-api` |
+| `frontend-spa` | React 18, Vite, TypeScript, Bootstrap 5 (dark mode), TanStack Query, Chart.js, Fontsource, Nginx | `5173 -> 80` | Serves the responsive 7-view SPA with self-hosted typography and proxies `/api/*` requests to `backend-api` |
 | `backend-api` | Node.js 20, Express, TypeScript, Prisma ORM, JWT, `bcrypt`, Zod, Swagger | `3000 -> 3000` | Exposes REST endpoints, enforces RBAC/CBAC, queries PostgreSQL, publishes AMQP events |
 | `postgres-db` | PostgreSQL 16 (`postgres:16-alpine`) with `pgdata` volume | `5432 -> 5432` | Persistent relational storage for users, categories, certifications, tickets, and comments |
 | `rabbitmq-broker` | RabbitMQ 3 (`rabbitmq:3-management-alpine`) with `rabbitmq_data` volume | `5672`, `15672` | Durable topic exchange (`helpdesk_topic_exchange`) routing `ticket.created.<category>` events |
-| `notification-worker` | Node.js 20, TypeScript, `amqplib`, Axios, Zod | None | Consumes `notifications_queue` and dispatches Discord webhook embeds by ticket category |
+| `notification-worker` | Node.js 20, TypeScript, `amqplib`, Axios, `discord.js`, Zod | None | Consumes `notifications_queue`, dispatches Discord embeds, and handles interactive status buttons |
 
 ## Prerequisites
 
