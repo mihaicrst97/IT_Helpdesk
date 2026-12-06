@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Alert, Button, Card, Col, Form, ListGroup, Row } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import { Link, useParams } from 'react-router-dom';
@@ -25,6 +25,16 @@ const commentSchema = z.object({
 });
 
 type CommentFormValues = z.infer<typeof commentSchema>;
+
+const LIFECYCLE_STEPS: Array<{ status: TicketStatus; label: string }> = [
+  { status: 'OPEN', label: 'Open' },
+  { status: 'IN_PROGRESS', label: 'In Progress' },
+  { status: 'RESOLVED', label: 'Resolved' },
+];
+
+function getLifecycleStepIndex(status: TicketStatus): number {
+  return LIFECYCLE_STEPS.findIndex((step) => step.status === status);
+}
 
 export function TicketDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -188,6 +198,36 @@ export function TicketDetailPage() {
             <StatusBadge status={ticket.status} testId="ticket-status-badge" />
           </div>
           <h1 className="h4 mb-0 text-body-emphasis fw-semibold text-break">{ticket.title}</h1>
+
+          <div className="ticket-stepper" aria-label="Ticket lifecycle">
+            {LIFECYCLE_STEPS.map((step, index) => {
+              const currentIndex = getLifecycleStepIndex(ticket.status);
+              const isDone =
+                index < currentIndex || (ticket.status === 'RESOLVED' && index === currentIndex);
+              const isActive = !isDone && index === currentIndex;
+              const stepClass = isDone
+                ? 'stepper-step stepper-step-done'
+                : isActive
+                  ? 'stepper-step stepper-step-active'
+                  : 'stepper-step';
+
+              return (
+                <Fragment key={step.status}>
+                  {index > 0 && (
+                    <div
+                      className={`stepper-line${index <= currentIndex ? ' stepper-line-done' : ''}`}
+                    />
+                  )}
+                  <div className={stepClass}>
+                    <span className="stepper-node" aria-hidden="true">
+                      {isDone ? '✓' : index + 1}
+                    </span>
+                    <span>{step.label}</span>
+                  </div>
+                </Fragment>
+              );
+            })}
+          </div>
         </Card.Body>
       </Card>
 
@@ -215,7 +255,10 @@ export function TicketDetailPage() {
                 </ListGroup.Item>
               ) : (
                 ticket.comments.map((comment) => (
-                  <ListGroup.Item key={comment.id} className="comment-item">
+                  <ListGroup.Item
+                    key={comment.id}
+                    className={`comment-item${comment.author.role === 'ADMIN' ? ' comment-item-admin' : ''}`}
+                  >
                     <div className="d-flex align-items-start gap-2 gap-sm-3">
                       <span className="avatar-initials avatar-initials-sm mt-1">
                         {getInitials(comment.author.fullName)}

@@ -4,16 +4,23 @@ import { Alert, Button, Card, Col, Form, InputGroup, Row, Table } from 'react-bo
 import { Link } from 'react-router-dom';
 import { extractApiError } from '../api/client';
 import { fetchAdminTicketsApi, updateTicketStatusApi } from '../api/endpoints';
-import { ChartIcon, DownloadIcon, FilterIcon, RefreshIcon, SearchIcon } from '../components/Icons';
-import { LoadingSpinner } from '../components/LoadingSpinner';
+import {
+  ChartIcon,
+  DownloadIcon,
+  FilterIcon,
+  RefreshIcon,
+  SearchIcon,
+  ShieldIcon,
+} from '../components/Icons';
 import { PageHeader } from '../components/PageHeader';
 import { CategoryBadge, PriorityBadge, StatusBadge } from '../components/StatusBadges';
 import { TablePagination } from '../components/TablePagination';
+import { EmptyState, TicketTableSkeleton } from '../components/TableState';
 import { useAuth } from '../context/useAuth';
 import { useToast } from '../context/useToast';
 import { TicketPriority, TicketStatus } from '../types/api';
 import { exportTicketsToCsv } from '../utils/csv';
-import { formatRelativeTime, formatStatusLabel } from '../utils/format';
+import { formatRelativeTime, formatStatusLabel, getInitials } from '../utils/format';
 import { useDocumentTitle } from '../utils/useDocumentTitle';
 import { useSearchShortcut } from '../utils/useSearchShortcut';
 import { useTicketFilters } from '../utils/useTicketFilters';
@@ -273,15 +280,28 @@ export function AdminBoardPage() {
 
         <Card.Body className="p-0">
           {ticketsQuery.isLoading ? (
-            <LoadingSpinner label="Loading tickets..." />
+            <TicketTableSkeleton columns={7} />
           ) : ticketsQuery.isError ? (
             <Alert variant="danger" className="m-3">
               {extractApiError(ticketsQuery.error, 'Failed to load admin tickets.')}
             </Alert>
           ) : tickets.length === 0 ? (
-            <div className="text-center text-body-secondary py-5 px-3">
-              No tickets match your certifications.
-            </div>
+            <EmptyState
+              icon={<ShieldIcon size={20} />}
+              title="No tickets match your certifications."
+              description={
+                hasFilters
+                  ? 'Try clearing your filters to view all tickets in your certified domains.'
+                  : 'All caught up. New tickets in your certified categories will appear here.'
+              }
+              action={
+                hasFilters ? (
+                  <Button variant="outline-secondary" size="sm" onClick={resetFilters}>
+                    Reset Filters
+                  </Button>
+                ) : undefined
+              }
+            />
           ) : (
             <>
               <div className="d-none d-md-block">
@@ -319,7 +339,14 @@ export function AdminBoardPage() {
                           </Link>
                           <div className="ticket-id-tag">#{ticket.id.slice(0, 8)}</div>
                         </td>
-                        <td className="small">{ticket.author.fullName}</td>
+                        <td className="small">
+                          <div className="d-flex align-items-center gap-2">
+                            <span className="avatar-initials avatar-initials-xs">
+                              {getInitials(ticket.author.fullName)}
+                            </span>
+                            <span>{ticket.author.fullName}</span>
+                          </div>
+                        </td>
                         <td>
                           <CategoryBadge name={ticket.category.name} />
                         </td>
@@ -384,8 +411,11 @@ export function AdminBoardPage() {
                     >
                       {ticket.title}
                     </Link>
-                    <div className="text-body-secondary small mb-2">
-                      Reporter: {ticket.author.fullName}
+                    <div className="d-flex align-items-center gap-2 text-body-secondary small mb-2">
+                      <span className="avatar-initials avatar-initials-xs">
+                        {getInitials(ticket.author.fullName)}
+                      </span>
+                      <span>{ticket.author.fullName}</span>
                     </div>
                     <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
                       <CategoryBadge name={ticket.category.name} />

@@ -1,6 +1,8 @@
 import { ReactNode } from 'react';
 import { Card } from 'react-bootstrap';
-import { BrandMark } from './Icons';
+import { BrandMark, ClockIcon, ShieldIcon, TicketIcon } from './Icons';
+
+const SUPPORTED_DOMAINS = ['HARDWARE', 'SOFTWARE', 'LICENSES', 'NETWORK'] as const;
 
 export function AuthCard({
   title,
@@ -26,32 +28,64 @@ export function AuthCard({
           </p>
 
           <div>
-            <div className="auth-feature-item">
-              <div className="small fw-semibold text-body-emphasis mb-1">
-                Category-Based Routing
-              </div>
-              <div className="small text-body-secondary">
-                Tickets route automatically across Hardware, Software, Licenses, and Network queues.
-              </div>
-            </div>
-            <div className="auth-feature-item">
-              <div className="small fw-semibold text-body-emphasis mb-1">
-                Certified Access Control
-              </div>
-              <div className="small text-body-secondary">
-                Support engineers manage only the incidents matching their verified certifications.
+            <div className="auth-feature-item d-flex align-items-start gap-3">
+              <span className="auth-feature-icon mt-1">
+                <TicketIcon size={16} />
+              </span>
+              <div>
+                <div className="small fw-semibold text-body-emphasis mb-1">
+                  Category-Based Routing
+                </div>
+                <div className="small text-body-secondary">
+                  Tickets route automatically across dedicated support queues via RabbitMQ.
+                </div>
               </div>
             </div>
-            <div className="auth-feature-item">
-              <div className="small fw-semibold text-body-emphasis mb-1">Live Status Tracking</div>
-              <div className="small text-body-secondary">
-                Follow progress updates and discussion threads from submission to resolution.
+            <div className="auth-feature-item d-flex align-items-start gap-3">
+              <span className="auth-feature-icon mt-1">
+                <ShieldIcon size={16} />
+              </span>
+              <div>
+                <div className="small fw-semibold text-body-emphasis mb-1">
+                  Certified Access Control
+                </div>
+                <div className="small text-body-secondary">
+                  Support engineers manage only the incidents matching their verified
+                  certifications.
+                </div>
+              </div>
+            </div>
+            <div className="auth-feature-item d-flex align-items-start gap-3">
+              <span className="auth-feature-icon mt-1">
+                <ClockIcon size={16} />
+              </span>
+              <div>
+                <div className="small fw-semibold text-body-emphasis mb-1">
+                  Live Status Tracking
+                </div>
+                <div className="small text-body-secondary">
+                  Follow progress updates and discussion threads from submission to resolution.
+                </div>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="small text-body-secondary">Operations Portal</div>
+        <div>
+          <div
+            className="small text-uppercase text-body-secondary fw-semibold mb-2"
+            style={{ fontSize: '0.6875rem', letterSpacing: '0.06em' }}
+          >
+            Supported Domains
+          </div>
+          <div className="d-flex flex-wrap gap-2">
+            {SUPPORTED_DOMAINS.map((domain) => (
+              <span key={domain} className="category-tag">
+                {domain}
+              </span>
+            ))}
+          </div>
+        </div>
       </aside>
 
       <main className="auth-form-panel">

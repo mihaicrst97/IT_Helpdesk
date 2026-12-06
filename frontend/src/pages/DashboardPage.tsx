@@ -11,11 +11,12 @@ import {
   PlusIcon,
   RefreshIcon,
   SearchIcon,
+  TicketIcon,
 } from '../components/Icons';
-import { LoadingSpinner } from '../components/LoadingSpinner';
 import { PageHeader } from '../components/PageHeader';
 import { CategoryBadge, PriorityBadge, StatusBadge } from '../components/StatusBadges';
 import { TablePagination } from '../components/TablePagination';
+import { EmptyState, TicketTableSkeleton } from '../components/TableState';
 import { useToast } from '../context/useToast';
 import { TicketPriority, TicketStatus } from '../types/api';
 import { exportTicketsToCsv } from '../utils/csv';
@@ -251,20 +252,32 @@ export function DashboardPage() {
 
         <Card.Body className="p-0">
           {ticketsQuery.isLoading ? (
-            <LoadingSpinner label="Loading tickets..." />
+            <TicketTableSkeleton columns={6} />
           ) : ticketsQuery.isError ? (
             <Alert variant="danger" className="m-3">
               {extractApiError(ticketsQuery.error, 'Failed to load tickets.')}
             </Alert>
           ) : tickets.length === 0 ? (
-            <div className="text-center py-5 px-3">
-              <div className="text-body-secondary mb-1">No tickets found.</div>
-              {!hasFilters && (
-                <Link to="/tickets/new" className="small">
-                  Submit your first ticket
-                </Link>
-              )}
-            </div>
+            <EmptyState
+              icon={<TicketIcon size={20} />}
+              title="No tickets found."
+              description={
+                hasFilters
+                  ? 'No tickets match your current search or filter selection.'
+                  : 'You have not submitted any support requests yet.'
+              }
+              action={
+                hasFilters ? (
+                  <Button variant="outline-secondary" size="sm" onClick={resetFilters}>
+                    Reset Filters
+                  </Button>
+                ) : (
+                  <Link to="/tickets/new" className="btn btn-primary btn-sm">
+                    Create Ticket
+                  </Link>
+                )
+              }
+            />
           ) : (
             <>
               <div className="d-none d-md-block">

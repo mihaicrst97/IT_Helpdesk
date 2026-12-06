@@ -9,7 +9,7 @@ import {
   Tooltip,
 } from 'chart.js';
 import { ReactNode } from 'react';
-import { Alert, Button, Card, Col, Row } from 'react-bootstrap';
+import { Alert, Button, Card, Col, ProgressBar, Row } from 'react-bootstrap';
 import { Bar, Doughnut } from 'react-chartjs-2';
 import { Link } from 'react-router-dom';
 import { extractApiError } from '../api/client';
@@ -133,6 +133,12 @@ export function AnalyticsPage() {
   const openCount = data.byStatus.find((item) => item.status === 'OPEN')?.count ?? 0;
   const inProgressCount = data.byStatus.find((item) => item.status === 'IN_PROGRESS')?.count ?? 0;
   const resolvedCount = data.byStatus.find((item) => item.status === 'RESOLVED')?.count ?? 0;
+  const criticalCount = data.byPriority.find((item) => item.priority === 'CRITICAL')?.count ?? 0;
+  const resolutionRate =
+    data.totalTickets > 0 ? Math.round((resolvedCount / data.totalTickets) * 100) : 0;
+  const resolvedPct = data.totalTickets > 0 ? (resolvedCount / data.totalTickets) * 100 : 0;
+  const inProgressPct = data.totalTickets > 0 ? (inProgressCount / data.totalTickets) * 100 : 0;
+  const openPct = data.totalTickets > 0 ? (openCount / data.totalTickets) * 100 : 0;
 
   const priorityItems: BreakdownItem[] = data.byPriority.map((item, idx) => ({
     label: item.priority,
@@ -280,8 +286,8 @@ export function AnalyticsPage() {
       </Card>
 
       <Row className="g-4">
-        <Col xs={12}>
-          <Card>
+        <Col lg={7}>
+          <Card className="h-100">
             <Card.Header className="py-3">
               <h2 className="h6 mb-0 text-body-emphasis">Distribution by Category</h2>
             </Card.Header>
@@ -304,6 +310,51 @@ export function AnalyticsPage() {
                   />
                 </div>
               )}
+            </Card.Body>
+          </Card>
+        </Col>
+
+        <Col lg={5}>
+          <Card className="h-100">
+            <Card.Header className="py-3">
+              <h2 className="h6 mb-0 text-body-emphasis">Resolution Overview</h2>
+            </Card.Header>
+            <Card.Body className="d-flex flex-column justify-content-between gap-4">
+              <div>
+                <div className="d-flex justify-content-between align-items-baseline mb-2">
+                  <span className="small text-body-secondary">Resolution Rate</span>
+                  <span className="h3 mb-0 fw-semibold text-success tabular-nums">
+                    {resolutionRate}%
+                  </span>
+                </div>
+                <ProgressBar style={{ height: '10px', backgroundColor: '#1a2535' }}>
+                  <ProgressBar variant="success" now={resolvedPct} key="resolved" />
+                  <ProgressBar variant="info" now={inProgressPct} key="in-progress" />
+                  <ProgressBar variant="primary" now={openPct} key="open" />
+                </ProgressBar>
+                <div className="small text-body-secondary mt-2 tabular-nums">
+                  {resolvedCount} of {data.totalTickets} certified tickets resolved
+                </div>
+              </div>
+
+              <div className="d-flex flex-column gap-2 small">
+                <div className="d-flex justify-content-between align-items-center py-1 border-bottom">
+                  <span className="text-body-secondary">Active Queue (Open + In Progress)</span>
+                  <span className="fw-semibold text-body-emphasis tabular-nums">
+                    {openCount + inProgressCount}
+                  </span>
+                </div>
+                <div className="d-flex justify-content-between align-items-center py-1 border-bottom">
+                  <span className="text-body-secondary">Critical Priority</span>
+                  <span className="fw-semibold text-danger tabular-nums">{criticalCount}</span>
+                </div>
+                <div className="d-flex justify-content-between align-items-center py-1">
+                  <span className="text-body-secondary">Certified Domains</span>
+                  <span className="fw-semibold text-body-emphasis tabular-nums">
+                    {data.certifications.length}
+                  </span>
+                </div>
+              </div>
             </Card.Body>
           </Card>
         </Col>
