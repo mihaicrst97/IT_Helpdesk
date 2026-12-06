@@ -4,13 +4,16 @@ import { Alert, Button, Card, Col, Form, InputGroup, Row, Table } from 'react-bo
 import { Link } from 'react-router-dom';
 import { extractApiError } from '../api/client';
 import { fetchAdminTicketsApi, updateTicketStatusApi } from '../api/endpoints';
-import { ChartIcon, FilterIcon, SearchIcon } from '../components/Icons';
+import { ChartIcon, FilterIcon, RefreshIcon, SearchIcon } from '../components/Icons';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { PageHeader } from '../components/PageHeader';
 import { CategoryBadge, PriorityBadge, StatusBadge } from '../components/StatusBadges';
 import { TablePagination } from '../components/TablePagination';
 import { useAuth } from '../context/useAuth';
+import { useToast } from '../context/useToast';
 import { TicketPriority, TicketStatus } from '../types/api';
+import { formatRelativeTime, formatStatusLabel } from '../utils/format';
+import { useDocumentTitle } from '../utils/useDocumentTitle';
 
 const STATUS_TABS: Array<{ value: TicketStatus | ''; label: string }> = [
   { value: '', label: 'All' },
@@ -20,7 +23,10 @@ const STATUS_TABS: Array<{ value: TicketStatus | ''; label: string }> = [
 ];
 
 export function AdminBoardPage() {
+  useDocumentTitle('Admin Board');
+
   const { user } = useAuth();
+  const { showToast } = useToast();
   const queryClient = useQueryClient();
 
   const [search, setSearch] = useState('');
@@ -42,12 +48,13 @@ export function AdminBoardPage() {
         page,
         limit: 10,
       }),
+    refetchInterval: 15_000,
   });
 
   const statusMutation = useMutation({
     mutationFn: (vars: { ticketId: string; status: TicketStatus }) =>
       updateTicketStatusApi(vars.ticketId, vars.status),
-    onSuccess: async () => {
+    onSuccess: async (_data, vars) => {
       setStatusError(null);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['admin-tickets'] }),
@@ -55,6 +62,7 @@ export function AdminBoardPage() {
         queryClient.invalidateQueries({ queryKey: ['admin-analytics'] }),
         queryClient.invalidateQueries({ queryKey: ['ticket'] }),
       ]);
+      showToast(`Status updated to ${formatStatusLabel(vars.status)}.`, 'success');
     },
     onError: (error: unknown) => {
       setStatusError(extractApiError(error, 'Failed to update ticket status.'));
@@ -82,13 +90,25 @@ export function AdminBoardPage() {
         title="Admin Management Board"
         subtitle="Showing tickets matching your certified technical domains."
         actions={
-          <Link
-            to="/analytics"
-            className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center gap-2"
-          >
-            <ChartIcon size={16} />
-            <span>View Analytics</span>
-          </Link>
+          <>
+            <Button
+              type="button"
+              variant="outline-secondary"
+              className="d-inline-flex align-items-center justify-content-center gap-2"
+              disabled={ticketsQuery.isFetching}
+              onClick={() => void ticketsQuery.refetch()}
+            >
+              <RefreshIcon size={15} />
+              <span>{ticketsQuery.isFetching ? 'Refreshing...' : 'Refresh'}</span>
+            </Button>
+            <Link
+              to="/analytics"
+              className="btn btn-outline-primary d-inline-flex align-items-center justify-content-center gap-2"
+            >
+              <ChartIcon size={16} />
+              <span>View Analytics</span>
+            </Link>
+          </>
         }
       >
         <div className="d-flex flex-wrap align-items-center gap-2 mt-2">
@@ -268,7 +288,12 @@ export function AdminBoardPage() {
                   </thead>
                   <tbody>
                     {tickets.map((ticket) => (
-                      <tr key={ticket.id}>
+                      <tr
+                        key={ticket.id}
+                        className={
+                          ticket.priority === 'CRITICAL' ? 'ticket-row-critical' : undefined
+                        }
+                      >
                         <td className="ps-3">
                           <Link
                             to={`/tickets/${ticket.id}`}
@@ -308,7 +333,12 @@ export function AdminBoardPage() {
                           </Form.Select>
                         </td>
                         <td className="pe-3 text-body-secondary small text-nowrap tabular-nums">
-                          {new Date(ticket.createdAt).toLocaleDateString()}
+                          <time
+                            dateTime={ticket.createdAt}
+                            title={new Date(ticket.createdAt).toLocaleString()}
+                          >
+                            {formatRelativeTime(ticket.createdAt)}
+                          </time>
                         </td>
                       </tr>
                     ))}
@@ -318,12 +348,19 @@ export function AdminBoardPage() {
 
               <div className="d-md-none">
                 {tickets.map((ticket) => (
-                  <div key={ticket.id} className="ticket-card">
+                  <div
+                    key={ticket.id}
+                    className={`ticket-card${ticket.priority === 'CRITICAL' ? ' ticket-card-critical' : ''}`}
+                  >
                     <div className="d-flex justify-content-between align-items-center gap-2 mb-1">
                       <span className="ticket-id-tag">#{ticket.id.slice(0, 8)}</span>
-                      <span className="text-body-secondary small tabular-nums">
-                        {new Date(ticket.createdAt).toLocaleDateString()}
-                      </span>
+                      <time
+                        dateTime={ticket.createdAt}
+                        title={new Date(ticket.createdAt).toLocaleString()}
+                        className="text-body-secondary small tabular-nums"
+                      >
+                        {formatRelativeTime(ticket.createdAt)}
+                      </time>
                     </div>
                     <Link
                       to={`/tickets/${ticket.id}`}

@@ -7,12 +7,14 @@ import { Link, useParams } from 'react-router-dom';
 import { z } from 'zod';
 import { extractApiError } from '../api/client';
 import { addTicketCommentApi, fetchTicketByIdApi, updateTicketStatusApi } from '../api/endpoints';
-import { ArrowLeftIcon, ClockIcon, UserIcon } from '../components/Icons';
+import { ArrowLeftIcon, ClockIcon, CopyIcon, RefreshIcon, UserIcon } from '../components/Icons';
 import { LoadingSpinner } from '../components/LoadingSpinner';
-import { getInitials } from '../utils/format';
 import { CategoryBadge, PriorityBadge, RoleBadge, StatusBadge } from '../components/StatusBadges';
 import { useAuth } from '../context/useAuth';
+import { useToast } from '../context/useToast';
 import { TicketStatus } from '../types/api';
+import { formatRelativeTime, formatStatusLabel, getInitials } from '../utils/format';
+import { useDocumentTitle } from '../utils/useDocumentTitle';
 
 const commentSchema = z.object({
   content: z
@@ -27,6 +29,7 @@ type CommentFormValues = z.infer<typeof commentSchema>;
 export function TicketDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
+  const { showToast } = useToast();
   const queryClient = useQueryClient();
   const [selectedStatus, setSelectedStatus] = useState<TicketStatus>('OPEN');
   const [actionError, setActionError] = useState<string | null>(null);
@@ -35,7 +38,14 @@ export function TicketDetailPage() {
     queryKey: ['ticket', id],
     queryFn: () => fetchTicketByIdApi(id ?? ''),
     enabled: Boolean(id),
+    refetchInterval: 15_000,
   });
+
+  useDocumentTitle(
+    ticketQuery.data
+      ? `#${ticketQuery.data.id.slice(0, 8)} ${ticketQuery.data.title}`
+      : 'Ticket Details',
+  );
 
   useEffect(() => {
     if (ticketQuery.data) {
@@ -54,7 +64,7 @@ export function TicketDetailPage() {
 
   const statusMutation = useMutation({
     mutationFn: (nextStatus: TicketStatus) => updateTicketStatusApi(id ?? '', nextStatus),
-    onSuccess: async () => {
+    onSuccess: async (_data, nextStatus) => {
       setActionError(null);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['ticket', id] }),
@@ -62,6 +72,7 @@ export function TicketDetailPage() {
         queryClient.invalidateQueries({ queryKey: ['admin-tickets'] }),
         queryClient.invalidateQueries({ queryKey: ['admin-analytics'] }),
       ]);
+      showToast(`Status updated to ${formatStatusLabel(nextStatus)}.`, 'success');
     },
     onError: (error: unknown) => {
       setActionError(extractApiError(error, 'Failed to update ticket status.'));
@@ -78,6 +89,7 @@ export function TicketDetailPage() {
         queryClient.invalidateQueries({ queryKey: ['user-tickets'] }),
         queryClient.invalidateQueries({ queryKey: ['admin-tickets'] }),
       ]);
+      showToast('Comment posted.', 'success');
     },
     onError: (error: unknown) => {
       setActionError(extractApiError(error, 'Failed to post comment.'));
@@ -112,6 +124,15 @@ export function TicketDetailPage() {
     commentMutation.mutate(values.content);
   }
 
+  async function handleCopyTicketId(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(ticket.id);
+      showToast('Ticket ID copied.', 'primary');
+    } catch {
+      showToast('Unable to copy ticket ID.', 'danger');
+    }
+  }
+
   return (
     <>
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -122,7 +143,30 @@ export function TicketDetailPage() {
           <ArrowLeftIcon size={14} />
           <span>Back to List</span>
         </Link>
-        <span className="ticket-id-tag">Ticket #{ticket.id.slice(0, 8)}</span>
+        <div className="d-flex align-items-center gap-2">
+          <Button
+            type="button"
+            variant="outline-secondary"
+            size="sm"
+            className="d-inline-flex align-items-center gap-1"
+            disabled={ticketQuery.isFetching}
+            onClick={() => void ticketQuery.refetch()}
+          >
+            <RefreshIcon size={13} />
+            <span>{ticketQuery.isFetching ? 'Refreshing...' : 'Refresh'}</span>
+          </Button>
+          <Button
+            type="button"
+            variant="outline-secondary"
+            size="sm"
+            className="d-inline-flex align-items-center gap-1 ticket-id-tag"
+            title="Copy full ticket ID"
+            onClick={() => void handleCopyTicketId()}
+          >
+            <span>#{ticket.id.slice(0, 8)}</span>
+            <CopyIcon size={13} />
+          </Button>
+        </div>
       </div>
 
       {actionError && <Alert variant="danger">{actionError}</Alert>}
@@ -175,9 +219,13 @@ export function TicketDetailPage() {
                             </span>
                             <RoleBadge role={comment.author.role} />
                           </div>
-                          <span className="text-body-secondary small tabular-nums">
-                            {new Date(comment.createdAt).toLocaleString()}
-                          </span>
+                          <time
+                            dateTime={comment.createdAt}
+                            title={new Date(comment.createdAt).toLocaleString()}
+                            className="text-body-secondary small tabular-nums"
+                          >
+                            {formatRelativeTime(comment.createdAt)}
+                          </time>
                         </div>
                         <p className="mb-0 text-pre-wrap text-break">{comment.content}</p>
                       </div>

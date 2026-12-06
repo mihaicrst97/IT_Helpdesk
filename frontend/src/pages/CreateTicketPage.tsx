@@ -10,6 +10,8 @@ import { createTicketApi, fetchCategoriesApi } from '../api/endpoints';
 import { ArrowLeftIcon } from '../components/Icons';
 import { PageHeader } from '../components/PageHeader';
 import { PriorityBadge } from '../components/StatusBadges';
+import { useToast } from '../context/useToast';
+import { useDocumentTitle } from '../utils/useDocumentTitle';
 
 const createTicketSchema = z.object({
   title: z
@@ -29,8 +31,11 @@ const createTicketSchema = z.object({
 type CreateTicketFormValues = z.infer<typeof createTicketSchema>;
 
 export function CreateTicketPage() {
+  useDocumentTitle('New Ticket');
+
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
   const [serverError, setServerError] = useState<string | null>(null);
 
   const categoriesQuery = useQuery({
@@ -60,6 +65,7 @@ export function CreateTicketPage() {
         queryClient.invalidateQueries({ queryKey: ['admin-tickets'] }),
         queryClient.invalidateQueries({ queryKey: ['admin-analytics'] }),
       ]);
+      showToast('Support ticket submitted.', 'success');
       navigate('/dashboard');
     },
     onError: (error: unknown) => {

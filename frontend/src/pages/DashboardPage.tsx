@@ -4,12 +4,14 @@ import { Alert, Button, Card, Col, Form, InputGroup, Row, Table } from 'react-bo
 import { Link } from 'react-router-dom';
 import { extractApiError } from '../api/client';
 import { fetchCategoriesApi, fetchUserTicketsApi } from '../api/endpoints';
-import { CommentIcon, FilterIcon, PlusIcon, SearchIcon } from '../components/Icons';
+import { CommentIcon, FilterIcon, PlusIcon, RefreshIcon, SearchIcon } from '../components/Icons';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { PageHeader } from '../components/PageHeader';
 import { CategoryBadge, PriorityBadge, StatusBadge } from '../components/StatusBadges';
 import { TablePagination } from '../components/TablePagination';
 import { TicketPriority, TicketStatus } from '../types/api';
+import { formatRelativeTime } from '../utils/format';
+import { useDocumentTitle } from '../utils/useDocumentTitle';
 
 const STATUS_TABS: Array<{ value: TicketStatus | ''; label: string }> = [
   { value: '', label: 'All' },
@@ -19,6 +21,8 @@ const STATUS_TABS: Array<{ value: TicketStatus | ''; label: string }> = [
 ];
 
 export function DashboardPage() {
+  useDocumentTitle('My Tickets');
+
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<TicketStatus | ''>('');
   const [priority, setPriority] = useState<TicketPriority | ''>('');
@@ -42,6 +46,7 @@ export function DashboardPage() {
         page,
         limit: 10,
       }),
+    refetchInterval: 15_000,
   });
 
   function handleReset(): void {
@@ -64,13 +69,25 @@ export function DashboardPage() {
         title="My Tickets"
         subtitle="Track the status of your submitted support requests."
         actions={
-          <Link
-            to="/tickets/new"
-            className="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2"
-          >
-            <PlusIcon size={16} />
-            <span>New Ticket</span>
-          </Link>
+          <>
+            <Button
+              type="button"
+              variant="outline-secondary"
+              className="d-inline-flex align-items-center justify-content-center gap-2"
+              disabled={ticketsQuery.isFetching}
+              onClick={() => void ticketsQuery.refetch()}
+            >
+              <RefreshIcon size={15} />
+              <span>{ticketsQuery.isFetching ? 'Refreshing...' : 'Refresh'}</span>
+            </Button>
+            <Link
+              to="/tickets/new"
+              className="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2"
+            >
+              <PlusIcon size={16} />
+              <span>New Ticket</span>
+            </Link>
+          </>
         }
       />
 
@@ -238,7 +255,12 @@ export function DashboardPage() {
                   </thead>
                   <tbody>
                     {tickets.map((ticket) => (
-                      <tr key={ticket.id}>
+                      <tr
+                        key={ticket.id}
+                        className={
+                          ticket.priority === 'CRITICAL' ? 'ticket-row-critical' : undefined
+                        }
+                      >
                         <td className="ps-3">
                           <Link
                             to={`/tickets/${ticket.id}`}
@@ -267,7 +289,12 @@ export function DashboardPage() {
                           </span>
                         </td>
                         <td className="pe-3 text-body-secondary small text-nowrap tabular-nums">
-                          {new Date(ticket.createdAt).toLocaleDateString()}
+                          <time
+                            dateTime={ticket.createdAt}
+                            title={new Date(ticket.createdAt).toLocaleString()}
+                          >
+                            {formatRelativeTime(ticket.createdAt)}
+                          </time>
                         </td>
                       </tr>
                     ))}
@@ -277,12 +304,19 @@ export function DashboardPage() {
 
               <div className="d-md-none">
                 {tickets.map((ticket) => (
-                  <div key={ticket.id} className="ticket-card">
+                  <div
+                    key={ticket.id}
+                    className={`ticket-card${ticket.priority === 'CRITICAL' ? ' ticket-card-critical' : ''}`}
+                  >
                     <div className="d-flex justify-content-between align-items-center gap-2 mb-1">
                       <span className="ticket-id-tag">#{ticket.id.slice(0, 8)}</span>
-                      <span className="text-body-secondary small tabular-nums">
-                        {new Date(ticket.createdAt).toLocaleDateString()}
-                      </span>
+                      <time
+                        dateTime={ticket.createdAt}
+                        title={new Date(ticket.createdAt).toLocaleString()}
+                        className="text-body-secondary small tabular-nums"
+                      >
+                        {formatRelativeTime(ticket.createdAt)}
+                      </time>
                     </div>
                     <Link
                       to={`/tickets/${ticket.id}`}

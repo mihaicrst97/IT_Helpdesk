@@ -9,7 +9,7 @@ import {
   Tooltip,
 } from 'chart.js';
 import { ReactNode } from 'react';
-import { Alert, Card, Col, Row } from 'react-bootstrap';
+import { Alert, Button, Card, Col, Row } from 'react-bootstrap';
 import { Bar, Doughnut } from 'react-chartjs-2';
 import { Link } from 'react-router-dom';
 import { extractApiError } from '../api/client';
@@ -18,11 +18,13 @@ import {
   ArrowLeftIcon,
   CheckCircleIcon,
   ClockIcon,
+  RefreshIcon,
   ShieldIcon,
   TicketIcon,
 } from '../components/Icons';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { PageHeader } from '../components/PageHeader';
+import { useDocumentTitle } from '../utils/useDocumentTitle';
 
 ChartJS.register(ArcElement, BarElement, CategoryScale, LinearScale, Tooltip, Legend);
 ChartJS.defaults.font.family =
@@ -108,6 +110,8 @@ function BreakdownList({ items, total }: { items: BreakdownItem[]; total: number
 }
 
 export function AnalyticsPage() {
+  useDocumentTitle('Analytics');
+
   const analyticsQuery = useQuery({
     queryKey: ['admin-analytics'],
     queryFn: fetchAdminAnalyticsApi,
@@ -186,13 +190,25 @@ export function AnalyticsPage() {
         title="Analytics & Certifications"
         subtitle="Metrics scoped to your certified technical categories."
         actions={
-          <Link
-            to="/admin"
-            className="btn btn-outline-secondary d-inline-flex align-items-center justify-content-center gap-2"
-          >
-            <ArrowLeftIcon size={15} />
-            <span>Back to Admin Board</span>
-          </Link>
+          <>
+            <Button
+              type="button"
+              variant="outline-secondary"
+              className="d-inline-flex align-items-center justify-content-center gap-2"
+              disabled={analyticsQuery.isFetching}
+              onClick={() => void analyticsQuery.refetch()}
+            >
+              <RefreshIcon size={15} />
+              <span>{analyticsQuery.isFetching ? 'Refreshing...' : 'Refresh'}</span>
+            </Button>
+            <Link
+              to="/admin"
+              className="btn btn-outline-secondary d-inline-flex align-items-center justify-content-center gap-2"
+            >
+              <ArrowLeftIcon size={15} />
+              <span>Back to Admin Board</span>
+            </Link>
+          </>
         }
       />
 
