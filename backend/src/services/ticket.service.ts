@@ -156,8 +156,10 @@ export async function createTicket(authorId: string, input: CreateTicketInput) {
   publishTicketCreated({
     ticketId: ticket.id,
     title: ticket.title,
+    description: ticket.description,
     priority: ticket.priority,
     category: ticket.category.name,
+    authorName: ticket.author.fullName,
     authorEmail: ticket.author.email,
     createdAt: ticket.createdAt.toISOString(),
   });

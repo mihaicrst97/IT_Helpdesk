@@ -4,8 +4,10 @@ import { env } from '../config/env';
 export interface TicketCreatedEvent {
   ticketId: string;
   title: string;
+  description?: string;
   priority: string;
   category: string;
+  authorName?: string;
   authorEmail: string;
   createdAt: string;
 }

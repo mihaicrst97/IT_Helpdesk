@@ -14,6 +14,7 @@ const envSchema = z.object({
   DISCORD_WEBHOOK_SW: z.string().default(''),
   DISCORD_WEBHOOK_LIC: z.string().default(''),
   DISCORD_WEBHOOK_NET: z.string().default(''),
+  APP_URL: z.string().url().default('http://localhost:5173'),
   RETRY_DELAY_MS: z.coerce.number().int().min(500).default(5000),
 });
 

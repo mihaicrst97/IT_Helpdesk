@@ -5,8 +5,10 @@ import { env } from '../config/env';
 export const ticketCreatedEventSchema = z.object({
   ticketId: z.string().min(1),
   title: z.string().min(1),
+  description: z.string().optional(),
   priority: z.string().min(1),
   category: z.string().min(1),
+  authorName: z.string().optional(),
   authorEmail: z.string().email(),
   createdAt: z.string().optional(),
 });
@@ -61,6 +63,14 @@ function getPriorityColor(priority: string): number {
   }
 }
 
+function truncateText(value: string, maxLength = 300): string {
+  const normalized = value.trim();
+  if (normalized.length <= maxLength) {
+    return normalized;
+  }
+  return `${normalized.slice(0, maxLength - 3).trimEnd()}...`;
+}
+
 export async function dispatchTicketNotification(
   event: TicketCreatedEvent,
 ): Promise<'sent' | 'skipped'> {
@@ -77,19 +87,30 @@ export async function dispatchTicketNotification(
     return 'skipped';
   }
 
+  const baseAppUrl = env.APP_URL.replace(/\/$/, '');
+  const reporterLabel = event.authorName
+    ? `${event.authorName} (${event.authorEmail})`
+    : event.authorEmail;
+  const description = event.description ? truncateText(event.description) : undefined;
+
   const payload = {
+    username: 'IT Helpdesk',
     embeds: [
       {
-        title: 'New Support Ticket Created',
+        author: { name: 'IT Support Helpdesk | New Incident Alert' },
+        title: `[${event.priority.toUpperCase()}] ${event.title}`,
+        url: `${baseAppUrl}/tickets/${event.ticketId}`,
+        ...(description ? { description } : {}),
         color: getPriorityColor(event.priority),
         fields: [
-          { name: 'Ticket ID', value: event.ticketId, inline: false },
-          { name: 'Category', value: event.category, inline: true },
-          { name: 'Priority', value: event.priority, inline: true },
+          { name: 'Category', value: `\`${event.category}\``, inline: true },
+          { name: 'Priority', value: `\`${event.priority}\``, inline: true },
+          { name: 'Status', value: '`OPEN`', inline: true },
+          { name: 'Reporter', value: reporterLabel, inline: true },
           { name: 'Channel', value: target.channelName, inline: true },
-          { name: 'Reporter', value: event.authorEmail, inline: false },
-          { name: 'Title', value: event.title, inline: false },
+          { name: 'Ticket ID', value: `\`${event.ticketId}\``, inline: false },
         ],
+        footer: { text: `Routed via RabbitMQ (${env.RABBITMQ_EXCHANGE})` },
         timestamp: event.createdAt ?? new Date().toISOString(),
       },
     ],

@@ -88,6 +88,7 @@ services:
       DISCORD_WEBHOOK_SW: ${DISCORD_WEBHOOK_SW:-}
       DISCORD_WEBHOOK_LIC: ${DISCORD_WEBHOOK_LIC:-}
       DISCORD_WEBHOOK_NET: ${DISCORD_WEBHOOK_NET:-}
+      APP_URL: ${CORS_ORIGIN:-http://localhost:5173}
     networks:
       - helpdesk-net
 
