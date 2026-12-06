@@ -1,0 +1,106 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  quality-and-unit-tests:
+    name: Typecheck, Lint, Build & Backend Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Backend install, checks, Jest tests & build
+        working-directory: backend
+        run: |
+          npm ci
+          npx prisma generate
+          npm run typecheck
+          npm run lint
+          npm test
+          npm run build
+
+      - name: Worker install, checks & build
+        working-directory: worker
+        run: |
+          npm ci
+          npm run typecheck
+          npm run lint
+          npm run build
+
+      - name: Frontend install, checks & build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run typecheck
+          npm run lint
+          npm run build
+
+      - name: E2E install & static checks
+        working-directory: e2e
+        run: |
+          npm ci
+          npm run typecheck
+          npm run lint
+
+  e2e-docker-stack:
+    name: Docker Stack & Playwright E2E
+    runs-on: ubuntu-latest
+    needs: quality-and-unit-tests
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Prepare environment file
+        run: cp .env.example .env
+
+      - name: Build and start 5-container Docker Compose stack
+        run: docker compose up -d --build --wait
+
+      - name: Apply Prisma migrations and seed database
+        run: |
+          docker compose exec -T backend-api npx prisma migrate deploy
+          docker compose exec -T backend-api npm run prisma:seed
+
+      - name: Wait for Nginx API proxy health check
+        run: curl --retry 15 --retry-delay 2 --retry-connrefused -fsS http://localhost:5173/api/health
+
+      - name: Install Playwright and Chromium
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E suite
+        working-directory: e2e
+        run: npm test
+
+      - name: Collect container logs on failure
+        if: failure()
+        run: docker compose logs --tail 50
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: e2e/playwright-report
+          retention-days: 7
+
+      - name: Tear down Docker Compose stack
+        if: always()
+        run: docker compose down -v

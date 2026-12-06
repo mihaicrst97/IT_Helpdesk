@@ -59,15 +59,45 @@ A containerized, event-driven IT Helpdesk & Incident Management web application 
 
 ## Repository Structure
 
-- `backend/` - Express + TypeScript REST API, Prisma schema/migrations, seed script, and Dockerfile
+- `backend/` - Express + TypeScript REST API, Prisma schema/migrations, seed script, Jest/Supertest suite, and Dockerfile
 - `worker/` - Standalone RabbitMQ consumer + Discord webhook dispatcher and Dockerfile
 - `frontend/` - React 18 + Vite + Bootstrap 5 SPA, Nginx proxy config, and Dockerfile
 - `docs/` - Project specification and minimal design documentation
-- `e2e/` - Reserved for automated Playwright E2E test suites
+- `e2e/` - Playwright End-to-End test suite (`auth.spec.ts`, `create-ticket.spec.ts`, `admin-cbac.spec.ts`)
+- `.github/workflows/ci.yml` - GitHub Actions CI pipeline for static checks, unit/API tests, Docker stack boot, and Playwright E2E
+
+## Automated Testing & CI/CD
+
+### Backend Unit & API Tests (Jest + Supertest)
+
+```bash
+cd backend
+npm test
+npm run test:coverage
+```
+
+### End-to-End Tests (Playwright)
+
+Ensure the 5-container Docker Compose stack is running and seeded (`http://localhost:5173`), then run:
+
+```bash
+cd e2e
+npm install
+npx playwright install chromium
+npm test
+```
+
+Use `npm run test:all` in `e2e/` to run across Chromium, Firefox, and WebKit (install all browsers first via `npx playwright install`).
+
+### GitHub Actions CI
+
+Every `push` and `pull_request` triggers `.github/workflows/ci.yml`:
+1. **`quality-and-unit-tests`**: runs `typecheck`, `lint`, `build` across all packages plus Jest/Supertest tests in `backend/`.
+2. **`e2e-docker-stack`**: builds and starts the 5-container Docker Compose stack, runs Prisma migrations and seeding, and executes the Playwright E2E suite in headless Chromium.
 
 ## Local Verification Commands
 
-Inside `backend/`, `worker/`, or `frontend/`:
+Inside `backend/`, `worker/`, `frontend/`, or `e2e/`:
 
 ```bash
 npm run typecheck
